@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write  # 把 EXE 和測試結果放到 ci-out 分支
 jobs:
   exe:
     runs-on: windows-latest
@@ -40,3 +40,12 @@ jobs:
         with:
           name: result
           path: out
+      - name: put results on ci-out branch
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p out/exe; cp 程式碼/daq4/dist/*.exe out/exe/ || true
+          cd out; (cd exe && sha256sum *.exe > sha256.txt) || true
+          git init -q -b ci-out; git config user.name ci; git config user.email ci@users.noreply.github.com; git config core.autocrlf false
+          git add -A; git commit -qm "run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-out
