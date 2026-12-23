@@ -67,7 +67,7 @@ c.write_bits("coil",0x2001,[1]); c.write_words("holding",402,[1,2]); check(m.get
 u=sim_mc.Memory("fx5"); u.set("D",10,77); drop={}; udp(u,16101,drop); c,l=plcnet.make_client(P(port=16101,proto="slmpu"),.4); l.open()
 check(c.read("D",10,1)==[77] and len(c.read("D",0,960))==960,"SLMP UDP 讀 1 個字、960 個字"); drop[b"\x01\x04"]=1; check(c.read("D",10,1)==[77],"UDP 掉一個封包 → 自動再問一次"); c.write_words("D",20,[5]); check(u.get("D",20)==5,"UDP 寫")
 # 連不上的說明
-r=plcnet.test_connect(P(port=16109,proto="slmp"),.5)[1]; check("沒有開埠 16109" in r,r)
+r=plcnet.test_connect(P(port=16109,proto="slmp"))[1]; check("沒有開埠 16109" in r,r)
 s=socket.socket(); s.bind(("127.0.0.1",0)); s.listen(5); QP=s.getsockname()[1]; mode=["close"]
 def srv():
     keep=[]

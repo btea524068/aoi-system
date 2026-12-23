@@ -765,7 +765,7 @@ class AoiManager:
             self.pending_final.append({"seq": s.seq, "no": s.no, "ng": s.ng, "batch": s.batch,
                                        "seq_err": s.seq_err, "pos": list(s.ng_pos), "pos_text": "、".join(s.ng_pos),
                                        "tagv": s.tag_values or s.ng_values or [],
-                                       "unchecked": bool(s.seq_err) and not s.manual,
+                                       "unchecked": bool(s.seq_err) and not s.manual and not s.ng,  # 有 NG 就算 NG，跟畫面上的張數一致
                                        "values": [r.get("values") for r in s.results if r.get("values")],
                                        "time": (s.ng_time or s.start).strftime("%H:%M:%S")})
 

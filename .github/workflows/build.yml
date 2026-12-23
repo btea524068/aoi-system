@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 50
     env:
       PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
       PYTHONDONTWRITEBYTECODE: "1"
       SHOTS: ${{ github.workspace }}\out\shots
       DAQ4: ${{ github.workspace }}\程式碼\daq4
@@ -20,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: mkdir out\shots; pip install pyinstaller pywebview pyserial playwright pillow; Test-Path C:\Windows\Fonts\msjh*
+      - run: mkdir out\shots; pip install pyinstaller pywebview pyserial playwright pillow; (Get-ChildItem C:\Windows\Fonts\msjh*).Name; Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: build
         run: python build.py
         working-directory: 程式碼/daq4

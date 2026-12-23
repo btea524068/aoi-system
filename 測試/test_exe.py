@@ -17,7 +17,7 @@ print(sim.stdout.readline().strip())
 cp = os.path.join(W, "config.json"); c = json.load(open(cp, encoding="utf-8"))
 c["chart"]["decimals"] = 2; json.dump(c, open(cp, "w", encoding="utf-8"), ensure_ascii=False)
 t0 = time.time()
-app = subprocess.Popen([EXE], env=dict(os.environ, AOI_DATA=W, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9333 --remote-allow-origins=*"))
+app = subprocess.Popen([EXE], env=dict(os.environ, AOI_DATA=W, AOI_TEST_PORT="9333"))
 sys.argv = sys.argv[:1]
 src = open(os.path.join(HERE, "test_v446_ui.py"), encoding="utf-8").read(); JS = src.split('JS = """')[1].split('"""')[0]
 CLIP = """()=>{const o=[];for(const e of document.querySelectorAll('body *')){if(!e.offsetParent||e.closest('select,option,svg,.log,.rawbox'))continue;const c=getComputedStyle(e);

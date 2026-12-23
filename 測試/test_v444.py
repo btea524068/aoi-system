@@ -61,6 +61,7 @@ check(wait(lambda: e.wheel()[0]=="光電量的紙距" and e.chart_live) and abs(
 time.sleep(1); e.press_aoi("start_btn"); wait(lambda: A.get("D",1100)>=40,20); A.set("D",1104,2); time.sleep(.5); e.press_aoi("stop_btn"); wait(lambda: A.get("M",1)==0); time.sleep(8)
 b=e.aoi.batch; r=rows(os.path.join(b["path"],"每張紙紀錄.csv")); tot=A.get("D",1100)+2; bc=e.aoi.batch_counts
 n={k:sum(x[3]==k for x in r[1:]) for k in ("OK","NG","未檢查","漏觸發")}
+print("   原因",[(x[1],x[3],x[4],x[5]) for x in r[1:] if x[3]=="未檢查" or x[5]],"PLC 張數",tot,"畫面",bc)
 check(len(r)-1==tot and (n["OK"],n["NG"],n["未檢查"],n["漏觸發"])==(bc["ok"],bc["ng"],bc.get("seq",0),2),"每張紙紀錄 %d 列＝光電張數，判定跟畫面一樣 %s"%(len(r)-1,n))
 check(r[0][8:]==["目前線速度(D0)","目前皮帶位置(D10)","糊合面長(D300)"] and all(len(x)==len(r[0]) for x in r) and all(abs(float(x[10])-350)<2 for x in r[1:]),"點位數值一起存：%s"%r[-1])
 check(not glob.glob(os.path.join(b["path"],"每捆*")) and e.rejector.snapshot()["bundle"]["count"]==0,"單機：沒有捆數紀錄")

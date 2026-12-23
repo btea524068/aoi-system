@@ -41,7 +41,7 @@ import sheetmap
 malarm_mod = machalarm
 
 APP_NAME = "AOI生產優化系統"
-APP_VERSION = "4.4.6"  # 版本號只改這裡（檔名、畫面、更新紀錄都跟著它）
+APP_VERSION = "4.4.7"  # 版本號只改這裡（檔名、畫面、更新紀錄都跟著它）
 try:
     from build_info import BUILD_DATE  # build.py 打包時寫入
 except ImportError:

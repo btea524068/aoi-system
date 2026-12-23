@@ -160,6 +160,9 @@ def main():
                 pass
             start_kw = {"gui": "edgechromium"} if sys.platform == "win32" else {}
             icon = core.resource_path("app.ico")
+            port = os.environ.get("AOI_TEST_PORT", "")
+            if port.isdigit() and "REMOTE_DEBUGGING_PORT" in getattr(webview, "settings", {}):
+                webview.settings["REMOTE_DEBUGGING_PORT"] = int(port)  # 只給自動測試用，平常不會開
             try:
                 webview.start(icon=icon, **start_kw)
             except TypeError:

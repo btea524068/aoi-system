@@ -22,7 +22,7 @@ async def main():
         old = await pg.input_value('#pdPort')
         await pg.select_option('#pdProto', 'slmpu'); check(await pg.input_value('#pdPort') == old and 'UDP' in await pg.inner_text('#pdHint'), "TCP 換 UDP：埠號留著，提示換掉")
         await pg.select_option('#pdProto', 'mbtcp'); check(await pg.input_value('#pdPort') == '502' and 'MODBUS/TCP 連接設備' in await pg.inner_text('#pdHint'), "選 MODBUS/TCP → 埠 502")
-        await btn('測試連線').click(); await pg.wait_for_timeout(2500); e = await pg.inner_text('#pdErr'); check('沒有開埠 502' in e, "失敗原因留在視窗上：" + e); await pg.screenshot(path=SH + '/v445.png')
+        await btn('測試連線').click(); await pg.wait_for_timeout(5500); e = await pg.inner_text('#pdErr'); check('沒有開埠 502' in e, "失敗原因留在視窗上：" + e); await pg.screenshot(path=SH + '/v445.png')
         check(await pg.evaluate("()=>{const c=document.querySelector('#modal .modal-card');return c.scrollWidth<=c.clientWidth+1}"), "視窗沒有超出")
         await btn('儲存').click(); await pg.click('#btnSave'); await pg.wait_for_timeout(2500); m = await pg.inner_text('#saveMsg'); check('已儲存' in m, "改 MODBUS/TCP 後，原本填的 D／M 不用改就能存：" + m)
         await openp(1); await pg.select_option('#pdProto', 'mbtcp'); check('P1' in await pg.inner_text('#pdHint'), "R04EN 有網路部、分配的提醒"); await btn('取消').click()

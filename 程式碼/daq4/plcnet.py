@@ -1147,7 +1147,7 @@ def _early_close(link):
         raise e
 
 
-def test_connect(plc, timeout=2.0):
+def test_connect(plc, timeout=4.0):  # Windows 要 2 秒多才會說「埠沒開」，等太短會誤判成沒回應
     """設定頁的「測試連線」：開連線、讀一個點，回傳 (ok, 訊息)"""
     p = plc_defaults(plc)
     try:
