@@ -1,0 +1,199 @@
+﻿//程式名稱：BeltSeat（v4.4.0）
+//主程式，原本的整份刪掉換成這份
+
+bEno := EI(SM400);
+fbBeltNowSeat();
+
+//設定值換算成計數（1mm = 4計數）
+dCamPos     := REAL_TO_DINT(EabSenAndCamera*4.0);
+dStep       := REAL_TO_DINT(EabCameraSize*4.0);
+dTrgWidth   := REAL_TO_DINT(EabTrgWidth*4.0);
+dGlueSet    := REAL_TO_DINT(EabGlueSet*4.0);
+dGlueTol    := REAL_TO_DINT(EabGlueTol*4.0);
+dGlueChg    := 40;      //10mm
+dPitchMax   := 4800;    //1200mm
+
+//沒設定時用預設值
+IF(dStep < 40)THEN
+    dStep       := 300;     //75mm
+END_IF;
+IF(dTrgWidth < 4)THEN
+    dTrgWidth   := 8;       //2mm
+END_IF;
+
+//多短算紙屑：設定糊面的一半，沒設定就用最短ON長度
+//（先算在 dLenCalc，算完才一次放進 dGlueLenMin，中斷才不會拿到算一半的值）
+dLenCalc    := REAL_TO_DINT(EabGlueMinOn*4.0);
+IF(dLenCalc < 20)THEN
+    dLenCalc    := 20;      //5mm
+END_IF;
+IF(iNoiseRun < 5            //連續5次都太短＝設定值不對，改用最短ON長度
+    AND dGlueSet/2 > dLenCalc
+    )THEN
+    dLenCalc    := dGlueSet/2;
+END_IF;
+IF(dLenCalc > dCamPos-200)THEN      //要在前角拍照前就判斷完
+    dLenCalc    := dCamPos-200;
+END_IF;
+dGlueLenMin := dLenCalc;
+
+//換單，糊面長度設定改了
+IF(dGlueSet <> dGlueSetOld)THEN
+    dGlueSetOld := dGlueSet;
+    iNoiseRun   := 0;
+    IF(dGlueSet > 0)THEN
+        dGluePlan   := dGlueSet;
+    END_IF;
+END_IF;
+
+//檢測啟動那一下
+IF(mAOIStartBtn = TRUE AND bStartOld = FALSE)THEN
+    bNewSheet   := FALSE;
+    bGlueOn     := FALSE;
+    bGlueEnd    := FALSE;
+    bGlueNoise  := FALSE;
+    bNextWait   := FALSE;
+    bBackOn     := FALSE;
+    bShotRun    := FALSE;
+    dNextEdge   := 0;
+    bPosCalc    := TRUE;
+    bWaitFirst  := TRUE;
+END_IF;
+bStartOld   := mAOIStartBtn;
+
+//檢測沒啟動，觸發關掉
+IF(mAOIStartBtn = FALSE)THEN
+    bShotRun        := FALSE;
+    opAOICamraTrg   := FALSE;
+END_IF;
+
+//手動歸零按鈕
+fbMaOriginR_Trig(CLK:= mLenOriginBtn);
+IF(fbMaOriginR_Trig.Q = TRUE)THEN
+    bEno            := DHCMOV(TRUE, K0, K0, SD4500);
+    mLenOriginBtn   := FALSE;
+    bShotRun        := FALSE;
+    bWaitFirst      := TRUE;
+END_IF;
+
+//整張拍完才停止
+bEno := DHCMOV(TRUE, SD4500, K0, dCntMain);
+IF(mAOIStopBtn = TRUE)THEN
+    IF(bShotRun = FALSE
+        OR (bBackOn = TRUE AND dCntMain > dBackEnd)
+        )THEN
+        mAOIStartBtn    := FALSE;
+        mAOIStopBtn     := FALSE;
+    END_IF;
+END_IF;
+
+//下一張先到了，等這張後角拍完再歸零
+IF(bNextWait = TRUE AND dCntMain > dBackEnd)THEN
+    bEno := DI(TRUE);
+    IF(bNextWait = TRUE)THEN
+        bEno        := DHCMOV(TRUE, SD4500, K0, dCntMain);
+        dCntMain    := dCntMain-dNextEdge;
+        bEno        := DHCMOV(TRUE, dCntMain, K0, SD4500);
+        dNextEdge   := 0;
+        bNextWait   := FALSE;
+        bBackOn     := FALSE;
+        bNewSheet   := TRUE;
+    END_IF;
+    bEno := EI(TRUE);
+END_IF;
+
+//剛剛那個是紙屑，取消
+IF(bGlueNoise = TRUE)THEN
+    bGlueNoise  := FALSE;
+    bShotRun    := FALSE;
+    dTrgCnt     := dTrgCnt-dShotCnt;
+    dSheetNo    := dSheetNo-1;
+END_IF;
+
+//糊面結束，量到長度了
+IF(bGlueEnd = TRUE)THEN
+    bGlueEnd    := FALSE;
+    IF(dGlueLenNow >= dGlueSet/2)THEN
+        iNoiseRun   := 0;
+    END_IF;
+    EabGlueLen  := DINT_TO_REAL(dGlueLenNow)/4.0;
+
+    //這個長度應該拍幾張糊面
+    dGlueCntNew := (dGlueLenNow-dStep/2)/dStep;
+    IF(dGlueCntNew > 14)THEN
+        dGlueCntNew := 14;
+        dFlag       := dFlag+4;     //太長，拍照點不夠
+    ELSIF(dGlueLenNow > dGluePlan+dGlueChg AND dGlueCntNew > dGlueCnt)THEN
+        dFlag       := dFlag+4;     //比上一張長，這張少拍，下一張就會對
+    END_IF;
+
+    //比上一張短，後面的糊面不拍
+    IF(dGlueLenNow+dGlueChg < dGluePlan AND dGlueCntNew < dGlueCnt)THEN
+        dTrgCnt     := dTrgCnt-dGlueCnt+dGlueCntNew;
+        dGlueCnt    := dGlueCntNew;
+        dShotCnt    := dGlueCnt+2;
+    END_IF;
+
+    //長度變了，下一張用新的長度
+    IF(dGlueLenNow > dGluePlan+dGlueChg)THEN
+        dGluePlan   := dGlueLenNow;
+    ELSIF(dGlueLenNow+dGlueChg < dGluePlan)THEN
+        dGluePlan   := dGlueLenNow;
+    END_IF;
+
+    //跟設定的糊面長度比（開槽問題）
+    IF(dGlueSet > 0)THEN
+        IF(dGlueLenNow > dGlueSet+dGlueTol)THEN
+            dFlag   := dFlag+1;     //太長
+        ELSIF(dGlueLenNow < dGlueSet-dGlueTol)THEN
+            dFlag   := dFlag+2;     //太短
+        END_IF;
+    END_IF;
+
+    //學紙距，同一張紙裡再亮一次不會當成新的紙
+    IF(bPitchOk = TRUE AND dPitchNow < dPitchMax)THEN
+        dMinPitchPulse  := dPitchNow*3/4;
+        EabPitchLearn   := DINT_TO_REAL(dPitchNow)/4.0;
+    END_IF;
+
+    //寫紀錄給軟體：舊的往後移一筆，最新的放最前面
+    bEno        := BMOV(TRUE, D1108, K124, D1112);
+    EabRecNo    := DINT_TO_INT(dSheetNo);
+    EabRecTrg   := DINT_TO_INT(dTrgFirst);
+    EabRecShot  := DINT_TO_INT(dShotCnt);
+    EabRecFlag  := DINT_TO_INT(dFlag);
+    IF(EabRecCnt >= 32767)THEN
+        EabRecCnt   := 0;
+    ELSE
+        EabRecCnt   := EabRecCnt+1;
+    END_IF;
+END_IF;
+
+//新的一張開始
+IF(bNewSheet = TRUE)THEN
+    bNewSheet   := FALSE;
+    dFlag       := 0;
+    dGlueCnt    := (dGluePlan-dStep/2)/dStep;
+    IF(dGlueCnt > 14)THEN
+        dGlueCnt    := 14;
+    END_IF;
+    dShotCnt    := dGlueCnt+2;      //前角、後角各1張
+    dTrgFirst   := dTrgCnt;
+    dTrgCnt     := dTrgCnt+dShotCnt;
+    dSheetNo    := dSheetNo+1;
+    bPosCalc    := TRUE;
+    bShotRun    := TRUE;
+END_IF;
+
+//累計數 0～32767 循環
+IF(dTrgCnt >= 32768)THEN
+    dTrgCnt     := dTrgCnt-32768;
+ELSIF(dTrgCnt < 0)THEN
+    dTrgCnt     := dTrgCnt+32768;
+END_IF;
+IF(dSheetNo >= 32768)THEN
+    dSheetNo    := dSheetNo-32768;
+ELSIF(dSheetNo < 0)THEN
+    dSheetNo    := dSheetNo+32768;
+END_IF;
+EabTrgCnt   := DINT_TO_INT(dTrgCnt);

@@ -1,0 +1,21 @@
+﻿//程式名稱：BeltNowSeat（FB，v4.4.2，阿量 2026-12-22 改）
+//線速度校正改成乘係數 EabLsGain，SD4538 只讀不寫
+
+//開啟通道
+bEno            := DHIOEN(mAwaysOn , K0 , H1 , H0 );
+bEno            := DHIOEN(SM400 , K10 , H2 , H0 );
+//通道一讀目前位置計算
+bEno            := DMOV(mAwaysOn,SD4500,diNowPulse);
+rNowSeat        := DINT_TO_REAL(diNowPulse)/4.0;
+
+//通道二讀目前速度
+bEno            := DMOV(mAwaysOn,SD4538,diNowLs);
+//讀出來的線速度乘係數
+//新係數 = 舊係數 × 實測線速度 ÷ 畫面線速度（預設1.0）
+rNowLs          := (DINT_TO_REAL(diNowLs)/10.0)*EabLsGain;
+
+
+//目前位置
+bEno            := EMOV(mAwaysOn,rNowSeat,EabBeltNowSeat);
+//目前速度
+bEno            := EMOV(mAwaysOn,rNowLs,EabNowLs);

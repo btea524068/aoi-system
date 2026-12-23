@@ -1,0 +1,8 @@
+__pycache__/
+dist/
+build/
+*.spec
+build_info.py
+config.json
+auth.json
+*.log

@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AOI生產優化系統</title>
+<link rel="icon" href="/ui/icon.png">
+<link rel="stylesheet" href="/ui/app.css">
+</head>
+<body>
+
+<!-- 登入（手機 / 人機） -->
+<div id="login" class="login" hidden>
+  <img src="/ui/logo.png" alt="祥展自動化 SIONG TECH AUTOMATION" class="login-logo">
+  <h1>AOI生產優化系統</h1>
+  <p class="ver-line" id="lgVer"></p>
+  <form id="loginForm" class="login-card">
+    <label for="lgUser">帳號</label>
+    <input id="lgUser" type="text" autocomplete="username" autocapitalize="off" spellcheck="false">
+    <label for="pw">密碼</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <button type="submit" class="btn pri big">登入</button>
+    <p class="hint" id="lgHint">一段時間沒有操作會自動登出。</p>
+    <p id="loginErr" class="err"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <img src="/ui/logo.png" alt="祥展自動化 SIONG TECH AUTOMATION" class="logo">
+    <img src="/ui/icon.png" alt="" class="mini-icon">
+    <span class="mini-title">AOI生產優化系統</span>
+    <span class="ver-tag mono" id="verTop" title="程式版本"></span>
+    <div class="hbox" id="boxPlc">
+      <button type="button" class="lampbox lampbtn" id="btnPlcPop" title="點一下看每台 PLC 的狀態"><span class="lamp" id="lampPlc" data-color="green"></span><span>機台連線</span></button>
+      <div class="conn-text"><b id="connState">離線</b><span id="connIp"></span></div>
+      <button class="btn plain ops-only" id="btnConnect">連線</button>
+      <button class="btn bad ops-only" id="btnDisconnect">離線</button>
+    </div>
+    <div class="hbox" id="boxAoi">
+      <div class="lampbox"><span class="lamp" id="lampAoi" data-color="green"></span><span>AOI狀態</span></div>
+      <div class="conn-text"><b id="aoiState">AOI 離線</b><span id="aoiInfo"></span></div>
+      <button class="btn plain ops-only" id="btnAoiConnect">連線</button>
+      <button class="btn bad ops-only" id="btnAoiDisconnect">離線</button>
+    </div>
+    <div class="hbox order" id="boxOrder">
+      <div class="ordsel">
+        <div class="combo" id="cbCust" data-k="cust"><span class="cblab">客戶</span><button type="button" class="cbbtn" aria-label="客戶"><span class="cbtxt">請選擇</span><i>▾</i></button></div>
+        <div class="combo" id="cbFac" data-k="fac"><span class="cblab">廠</span><button type="button" class="cbbtn" aria-label="廠"><span class="cbtxt">-</span><i>▾</i></button></div>
+        <div class="combo wide" id="cbVer" data-k="ver"><span class="cblab">版號</span><button type="button" class="cbbtn" aria-label="版號"><span class="cbtxt">-</span><i>▾</i></button></div>
+      </div>
+      <button class="btn pri ops-only" id="btnOrdAdd" type="button">新增</button>
+    </div>
+    <div class="hbox speed" id="boxSpeed">
+      <div class="sprow" id="spSetRow" data-mode="link"><span>設定車速</span><b id="spSet">-</b><small>m/min</small></div>
+      <div class="sprow"><span>當前車速</span><b id="spCur" class="cur">-</b><small>Pcs/min</small></div>
+    </div>
+    <div class="hbox disk" id="boxDisk">
+      <div class="disk-top"><span id="diskLabel">硬碟剩餘</span></div>
+      <div class="disk-val"><b id="diskFree">-</b><small id="diskTotal"></small></div>
+      <div class="bar-bg"><i id="diskBar"></i></div>
+    </div>
+    <button class="malarm-btn" id="btnMalarm" type="button" title="點一下到「機台異常」頁"><span>機台異常</span><b id="malarmTxt">無</b></button>
+    <button class="shift-btn" id="btnShift" type="button" title="點一下換班"><span>班別</span><b id="shiftTxt">-</b><em id="shiftDue" hidden>該換班</em></button>
+    <div class="clock"><span id="clockDate"></span><b id="clockTime"></b></div>
+  </header>
+  <nav class="tabs" id="tabs">
+    <a data-tab="mon" class="on">即時監控</a>
+    <a data-tab="aoi">AOI</a>
+    <a data-tab="files" class="admin-only" id="tabFiles">資料管理</a>
+    <a data-tab="alarm" id="tabAlarm">機台異常</a>
+    <a data-tab="set" class="admin-only">設定</a>
+    <span class="spacer"></span>
+    <span class="role-chip" id="roleChip"></span>
+    <span class="user-chip" id="userChip">未登入</span><span class="muted small" id="userRemain"></span>
+    <button class="btn pri small admin-only" id="btnLogin" type="button">登入</button>
+    <button class="btn plain small admin-only" id="btnQuit" title="結束程式（記錄中的檔案會自動存檔）">結束程式</button>
+    <button class="btn plain small" id="btnLogout" hidden>登出</button>
+  </nav>
+  <div class="subbar" id="sub-mon">
+    <div class="pills">
+      <a data-sub="chart" class="on">速度曲線圖</a><a data-sub="data">當前數據</a><a data-sub="rec">記錄檔案</a><a data-sub="log">事件紀錄</a><a data-sub="shift" id="subShift">班別統計／OEE</a>
+    </div>
+    <div class="subctl">
+      <button class="btn plain mid" id="btnUnit" type="button" title="切換曲線圖、大字數值、速度陣列的單位">切換單位</button>
+      <div class="lampbox"><span class="lamp" id="lampTrig" data-color="yellow"></span><span>觸發</span></div>
+      <div class="lampbox"><span class="lamp" id="lampCollect" data-color="blue"></span><span>採集</span></div>
+      <div class="lampbox"><span class="lamp" id="lampAlarm" data-color="red"></span><span>異常</span></div>
+      <button class="btn ok mid ops-only" id="btnStart">開始採集</button>
+      <button class="btn bad mid ops-only" id="btnStop">停止採集</button>
+    </div>
+  </div>
+  <div class="subbar" id="sub-aoi" hidden>
+    <div class="pills">
+      <a data-sub="home" class="on">AOI 首頁</a><a data-sub="ng">NG 分析</a><a data-sub="wall" id="subWall">瑕疵照片牆</a><a data-sub="data">當前數據</a><a data-sub="cam">相機設定</a><a data-sub="reject" id="subReject" hidden>剔除與警報</a><a data-sub="spc" id="subSpc" hidden>SPC</a>
+    </div>
+    <div class="subctl">
+      <div class="lampbox"><span class="lamp" id="lampAAlarm" data-color="red"></span><span>ALARM</span></div>
+      <div class="lampbox"><span class="lamp" id="lampARun" data-color="green"></span><span>啟動</span></div>
+      <button class="btn ok mid ops-only" id="btnAStart">開始檢查</button>
+      <button class="btn bad mid ops-only" id="btnAStop">停止檢查</button>
+    </div>
+  </div>
+  <div class="subbar" id="sub-files" hidden>
+    <div class="pills">
+      <a data-sub="rec" class="on">即時數據記錄</a><a data-sub="aoi">AOI 影像</a>
+    </div>
+    <div class="subctl"><span class="muted small">只能管理這兩個儲存資料夾裡的東西，不能動到電腦其他地方。</span></div>
+  </div>
+  <div class="subbar" id="sub-alarm" hidden>
+    <div class="pills"><a data-sub="main" class="on">目前異常與歷史</a></div>
+    <div class="subctl"><span class="muted small" id="maPoll"></span></div>
+  </div>
+  <div class="subbar" id="sub-set" hidden>
+    <div class="pills">
+      <a data-sub="pub" class="on">公共</a><a data-sub="conn" data-need="conn">連線</a><a data-sub="data" data-need="live.tags">即時數據</a><a data-sub="aoi" data-need="aoi.dev">AOI</a><a data-sub="alarm" data-need="alarm.list">機台異常</a><a data-sub="order" data-need="order.cust">訂單管理</a><a data-sub="notify" data-need="feat.notify">訊息通知</a><a data-sub="fac" data-need="fac">恢復出廠</a><a data-sub="perm" data-need="@perm">權限</a><a data-sub="vendor" data-need="@vendor">廠商設定</a>
+    </div>
+  </div>
+
+  <main>
+    <!-- 即時監控｜速度曲線圖 -->
+    <section id="pg-mon-chart" class="tab mon">
+      <div class="mon-top">
+        <div class="card chart-card">
+          <div class="bar">
+            <h2>曲線圖</h2>
+            <select id="chartSel" class="chartsel" aria-label="曲線圖顯示的項目"></select>
+            <span class="muted small" id="chartAxis"></span>
+            <span class="spacer"></span>
+            <span class="muted small" id="chartFile"></span>
+          </div>
+          <div class="chart-wrap" id="chartWrap"><svg id="chart" role="img" aria-label="曲線圖"></svg></div>
+          <div class="bar">
+            <input type="range" id="chartRange" min="0" max="0" value="0" aria-label="曲線回看位置">
+            <span class="muted small" id="chartRangeText"></span>
+            <button class="btn plain small" id="btnLatest">回到最新</button>
+          </div>
+        </div>
+        <div class="card side">
+          <div class="muted" id="cName"></div>
+          <div class="bigval"><b id="cCur">-</b><span id="cUnit"></span></div>
+          <div class="muted small" id="cLive"></div>
+          <div class="boxes">
+            <div class="box"><span>上次數值</span><b id="cLast">-</b></div>
+            <div class="box warnbox"><span>誤差（上次 − 當前）</span><b id="cDiff">-</b></div>
+          </div>
+          <hr>
+          <h3>取樣週期</h3>
+          <div class="pollbox"><span>軟體採集，每</span><b class="mono" id="pollInfo">-</b><span>秒記一筆</span></div>
+          <div class="muted small" id="pollLast"></div>
+          <p class="note">取樣週期在「設定 › 即時數據 › 採集方式」修改。按「開始採集」開始記錄，按「停止採集」存檔。</p>
+        </div>
+      </div>
+      <div class="mon-bottom">
+        <div class="card tagcard">
+          <div class="bar"><h2>即時數值</h2><span class="muted small" id="tagCount"></span></div>
+          <div class="scrollbox tags10" id="tagBox">
+            <table class="t"><thead><tr><th style="width:16%">序列</th><th>名稱</th><th style="width:34%">當前數值</th></tr></thead>
+            <tbody id="tagBody"></tbody></table>
+          </div>
+        </div>
+        <div class="card arrcard">
+          <div class="bar"><h2>速度陣列</h2><span class="muted small" id="arrInfo"></span><span class="spacer"></span>
+            <span class="arrstats" id="arrStats"></span>
+            <button class="btn plain small" id="btnArrExport">匯出 CSV</button></div>
+          <div class="scrollbox grow"><table class="t"><thead><tr><th style="width:9%">#</th><th style="width:20%">時間</th><th style="width:20%">經過時間（秒）</th><th id="arrValHead">數值</th><th style="width:24%">誤差（上次 − 當前）</th></tr></thead>
+          <tbody id="arrBody"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 即時監控｜事件紀錄 -->
+    <section id="pg-mon-log" class="tab" hidden>
+      <div class="card fill">
+        <div class="bar">
+          <h2>事件紀錄</h2><span class="muted small" id="evCount"></span><span class="spacer"></span>
+          <label class="inline small">日期 <input type="date" class="in" id="evDate" style="width:150px"></label>
+          <input class="in" id="evQ" placeholder="搜尋內容" aria-label="搜尋事件內容" style="width:200px">
+          <button class="btn plain" id="btnEvExport" type="button">匯出 CSV</button>
+        </div>
+        <div class="evcats" id="evCats"></div>
+        <div class="scrollbox grow"><table class="t"><thead><tr><th style="width:180px">時間</th><th style="width:90px">類別</th><th class="l">內容</th></tr></thead>
+        <tbody id="evBody"></tbody></table></div>
+        <p class="note">新的在最上面。程式開著時保留最近 1000 筆；完整紀錄在程式資料夾的 log 檔裡。</p>
+      </div>
+    </section>
+
+    <!-- 即時監控｜班別統計／OEE -->
+    <section id="pg-mon-shift" class="tab" hidden>
+      <div class="card">
+        <div class="bar"><h2>今天各班</h2><span class="muted small" id="shDay"></span><span class="spacer"></span><button class="btn pri small ops-only" id="shSwitch" type="button">換班…</button></div>
+        <div class="scrollbox both"><table class="t nowrap"><thead><tr><th>班別</th><th>表定時間</th><th>實際換班</th><th>狀態</th><th>生產張數</th><th>OK</th><th>NG</th><th>未檢查</th><th>漏觸發</th><th>NG 率</th><th>停機（分）</th><th>稼動率</th><th>性能</th><th>良率</th><th>OEE</th></tr></thead><tbody id="shToday"></tbody></table></div>
+      </div>
+      <div class="shgrid">
+        <div class="card">
+          <div class="bar"><h2>本班 OEE</h2><span class="muted small" id="shNowInfo"></span></div>
+          <div class="oeebig"><b id="shOee">-</b><span>OEE ＝ 稼動率 × 性能 × 良率</span></div>
+          <div class="oee3">
+            <div><span>稼動率</span><b id="shA">-</b><em id="shAx"></em></div>
+            <div><span>性能</span><b id="shP">-</b><em id="shPx"></em></div>
+            <div><span>良率</span><b id="shQ">-</b><em id="shQx"></em></div>
+          </div>
+          <div class="tbar" id="shBar"></div>
+          <div class="scrollbox both" style="max-height:200px"><table class="t"><thead><tr><th>停機時間</th><th>分鐘</th><th class="l">原因</th><th>算損失</th></tr></thead><tbody id="shStops"></tbody></table></div>
+          <p class="note" id="shNote">沒開「停機紀錄」時，稼動率和 OEE 顯示「—」。</p>
+        </div>
+        <div class="card">
+          <div class="bar"><h2>最近 7 天</h2><span class="spacer"></span><span class="seg" id="shWhat"><button type="button" data-v="oee" class="on">OEE</button><button type="button" data-v="sheets">生產張數</button><button type="button" data-v="rate">NG 率</button></span></div>
+          <div class="scrollbox both"><table class="t nowrap"><thead id="sh7Head"></thead><tbody id="sh7"></tbody></table></div>
+          <p class="note">每班從「實際按換班」的時間切開。資料存在 資料\班別統計\年月.csv（每班結束時寫一列）。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 機台異常 -->
+    <section id="pg-alarm-main" class="tab" hidden>
+      <div class="magrid">
+        <div class="card">
+          <div class="bar"><h2>目前異常</h2><b id="maCount" class="st-off">0 筆</b><span class="spacer"></span><span class="muted small">異常解除（PLC 的點變 OFF）就會自動移到下面的歷史</span></div>
+          <div class="scrollbox both" style="max-height:220px"><table class="t"><thead><tr><th>等級</th><th>機台</th><th>軟元件</th><th>代碼</th><th class="l">異常內容</th><th class="l">處理方式</th><th>發生時間</th><th>持續</th><th>停機原因</th></tr></thead><tbody id="maNow"></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="bar"><h2>異常復歸</h2></div>
+          <div class="scrollbox both" style="max-height:150px"><table class="t"><thead><tr><th class="l">送給</th><th>軟元件</th><th>點動</th><th>上次結果</th></tr></thead><tbody id="maRst"></tbody></table></div>
+          <div class="row"><button class="btn warn mid ops-only" id="btnMaReset" type="button">異常復歸</button><span class="muted small">同時送給「使用」的點（寫 ON，點動時間到自動 OFF）。設定在「設定｜機台異常」。</span></div>
+        </div>
+      </div>
+      <div class="magrid2">
+        <div class="card fill">
+          <div class="bar"><h2>異常歷史</h2><span class="muted small" id="maHistInfo"></span><span class="spacer"></span>
+            <select class="in" id="maPlc" aria-label="機台"></select><select class="in" id="maReason" aria-label="停機原因"></select>
+            <a class="btn plain small" href="/api/malarm/csv" id="maCsv">匯出 CSV</a></div>
+          <div class="scrollbox both grow"><table class="t nowrap"><thead><tr><th>發生</th><th>解除</th><th>持續</th><th>機台</th><th>代碼</th><th class="l">異常內容</th><th>停機原因</th><th>班別</th><th class="l">客戶・廠・版號</th></tr></thead><tbody id="maHist"></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="bar"><h2>本班停機原因</h2><span class="muted small" id="maShift"></span></div>
+          <div id="maStopBars"></div>
+          <div class="matotal"><span>停機合計</span><b id="maStopTotal">0 分</b></div>
+          <p class="note">停機時間以車速為 0 為準；停機當下有「停機」等級的異常，就自動用它的停機原因，沒有才由操作員選。在「設定｜公共」勾成計畫停機的，不算 OEE 損失。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 即時監控｜當前數據 / AOI｜當前數據 -->
+    <section id="pg-mon-data" class="tab" hidden>
+      <h2 class="pg-title">當前數據</h2>
+      <div class="cards" id="monCards"></div>
+    </section>
+
+    <!-- 即時監控｜記錄檔案 -->
+    <section id="pg-mon-rec" class="tab" hidden>
+      <div class="card">
+        <div class="bar">
+          <h2>記錄檔案</h2><span class="muted small" id="folderTxt"></span><span class="spacer"></span>
+          <select class="in fitw" id="recFC" aria-label="客戶"></select><select class="in fitw" id="recFF" aria-label="廠"></select><input class="in" id="recFV" placeholder="版號" style="width:110px">
+          <button class="btn plain ops-only" id="btnFinish">手動存檔（結束目前檔案）</button>
+          <button class="btn plain admin-only" id="btnFolder">開啟資料夾</button>
+          <button class="btn plain" id="btnFiles">重新整理</button>
+        </div>
+        <div class="scrollbox files">
+          <table class="t"><thead><tr><th>檔名</th><th style="width:90px">狀態</th><th style="width:90px">大小</th><th style="width:170px">修改時間</th><th style="width:190px">操作</th></tr></thead>
+          <tbody id="fileBody"></tbody></table>
+        </div>
+      </div>
+      <div class="card viewer" id="viewer" hidden>
+        <div class="bar">
+          <h2 id="viewTitle"></h2><span class="muted small" id="viewInfo"></span><span class="spacer"></span>
+          <label class="inline small"><input type="checkbox" id="viewAuto" checked> 自動更新</label>
+          <button class="btn pri" id="btnViewSave">另存新檔</button>
+        </div>
+        <div class="scrollbox both viewbox"><table class="t nowrap"><thead id="viewHead"></thead><tbody id="viewBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- AOI｜首頁 -->
+    <section id="pg-aoi-home" class="tab aoi-home" hidden>
+      <div class="card photo-card">
+        <div class="bar">
+          <h2 id="phTitle">觸發照片</h2><span class="muted small" id="phInfo"></span><span class="spacer"></span>
+          <button class="btn plain small" id="phNgPrev" type="button">◀ 上張 NG 紙</button>
+          <button class="btn plain small" id="phNgNext" type="button">下張 NG 紙 ▶</button>
+          <label class="inline"><input type="checkbox" id="phAuto" checked> 自動跳到最新照片</label>
+        </div>
+        <div class="photo-box" id="phBox"><img id="phImg" alt="檢查照片"><div class="photo-msg" id="phMsg">尚未收到照片</div></div>
+        <div class="thumbs-row"><div class="thumbs" id="phThumbs"></div><span class="muted small" id="phThumbInfo"></span></div>
+        <div class="nav-row">
+          <button class="btn plain mid" id="phFirst">⏮ 回到首張</button>
+          <button class="btn plain mid" id="phPrev">▲ 上一張</button>
+          <button class="btn plain mid" id="phNext">▼ 下一張</button>
+          <b class="ph-pos" id="phPos">第 0 / 0 張</b>
+          <button class="btn plain small" id="phNgShotPrev" type="button">◀ 上個 NG</button>
+          <button class="btn plain small" id="phNgShotNext" type="button">下個 NG ▶</button>
+          <span class="spacer"></span>
+          <div class="chip"><span>可用容量</span><b id="capTotal">-</b></div>
+          <div class="chip"><span>剩餘容量</span><b id="capRemain">-</b></div>
+          <div class="chip"><span>可拍張數</span><b id="capCan">-</b></div>
+          <div class="chip"><span>剩餘張數</span><b id="capLeft" class="blue">-</b></div>
+        </div>
+      </div>
+      <div class="aoi-right">
+        <div class="judges">
+          <div class="card judge"><div class="bar"><h2>本張照片</h2><span class="muted small" id="jPhotoSub"></span></div><div class="jbox" id="jPhoto">-</div></div>
+          <div class="card judge"><div class="bar"><h2>本張紙</h2><span class="muted small" id="jSheetSub"></span></div><div class="jbox" id="jSheet">-</div></div>
+        </div>
+        <div class="card rejudge" id="rjCard">
+          <div class="bar"><h2>人工複判</h2><span class="muted small" id="rjInfo"></span></div>
+          <div class="rj-row"><span id="rjState">-</span><span class="spacer"></span>
+            <button class="btn plain small" id="rjOk" type="button">判為 OK</button>
+            <button class="btn plain small" id="rjNg" type="button">判為 NG</button>
+            <button class="btn plain small" id="rjBack" type="button">還原 IV4 判定</button></div>
+          <div class="muted small" id="rjCount"></div>
+        </div>
+        <div class="card seqcard" id="seqCard" hidden>
+          <div class="bar"><h2>拍攝順序檢查</h2><span class="muted small" id="seqWant"></span></div>
+          <div class="seq-steps" id="seqSteps"></div>
+          <div class="small" id="seqMsg"></div>
+        </div>
+        <div class="card counts">
+          <h2>數量統計（紙張）</h2>
+          <table class="t cnt"><thead><tr><th class="l"></th><th>總張數</th><th>OK</th><th>NG</th><th>漏觸發</th><th>未檢查</th><th>NG 率</th></tr></thead>
+          <tbody>
+            <tr><td class="l"><b>本批</b><br><span class="muted small">開始檢查時清零</span></td><td class="mono" id="cBAll">0</td><td class="ok mono" id="cBOk">0</td><td class="ng mono" id="cBNg">0</td><td class="mono" id="cBMiss">0</td><td class="warn mono" id="cBSeq">0</td><td class="mono" id="cBRate">-</td></tr>
+            <tr><td class="l"><b>本班</b><br><span class="muted small" id="cSName">-</span></td><td class="mono" id="cSAll">0</td><td class="ok mono" id="cSOk">0</td><td class="ng mono" id="cSNg">0</td><td class="mono" id="cSMiss">0</td><td class="warn mono" id="cSUn">0</td><td class="mono" id="cSRate">-</td></tr>
+            <tr><td class="l"><b>當日總計</b><br><span class="muted small" id="cDReset">00:00 歸零</span></td><td class="mono" id="cTAll">0</td><td class="ok mono" id="cTOk">0</td><td class="ng mono" id="cTNg">0</td><td class="mono" id="cTMiss">0</td><td class="warn mono" id="cTUn">0</td><td class="mono" id="cTRate">-</td></tr>
+          </tbody></table>
+          <div class="row flaprow"><b>糊面長度</b><span id="flapTxt" class="mono">-</span><span class="spacer"></span><button class="btn plain small ops-only" id="btnFlap" type="button">重新學</button></div>
+          <div class="muted small" id="totSince"></div>
+        </div>
+        <div class="card aoi-tags">
+          <div class="bar"><h2>即時數值</h2><span class="muted small" id="aoiTagCount"></span></div>
+          <div class="scrollbox grow"><table class="t"><thead><tr><th style="width:16%">序列</th><th>名稱</th><th style="width:34%">當前數值</th></tr></thead>
+          <tbody id="aoiTagBody"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AOI｜瑕疵照片牆 -->
+    <section id="pg-aoi-wall" class="tab" hidden>
+      <div class="card fill">
+        <div class="bar"><h2>瑕疵照片牆</h2><span class="muted small" id="wallInfo"></span><span class="spacer"></span>
+          <span class="muted small">位置</span><span class="seg" id="wallPos"><button type="button" data-v="" class="on">全部</button><button type="button" data-v="前角">前角</button><button type="button" data-v="糊面">糊面</button><button type="button" data-v="後角">後角</button></span>
+          <span class="muted small">範圍</span><span class="seg" id="wallScope"><button type="button" data-v="batch" class="on">本批</button><button type="button" data-v="day">當日</button></span>
+          <label class="inline small"><input type="checkbox" id="wallAuto" checked> 新照片自動加進來</label>
+          <button class="btn plain small" id="wallExport" type="button">匯出本批 NG</button></div>
+        <div class="wall big grow" id="wallBox"></div>
+        <div class="row center"><button class="btn plain small" id="wallPrev" type="button">◀ 上一頁</button><span class="muted small" id="wallPg">1 / 1</span><button class="btn plain small" id="wallNext" type="button">下一頁 ▶</button>
+          <span class="muted small">點一張照片 → 跳到 AOI 首頁看那張紙的全部照片。開了「位置 → 工具」時，只列該位置要看的工具判 NG 的照片。</span></div>
+      </div>
+    </section>
+
+    <!-- AOI｜NG 分析 -->
+    <section id="pg-aoi-ng" class="tab" hidden>
+      <div class="card fill">
+        <div class="bar">
+          <h2>NG 分析</h2>
+          <label class="inline">資料夾 <select id="ngFolder"></select></label>
+          <span class="muted small" id="ngInfo"></span><span class="spacer"></span>
+          <button class="btn plain" id="btnNgExport">匯出 NG 分析 CSV</button>
+        </div>
+        <div class="scrollbox both grow"><table class="t nowrap"><thead id="ngHead"></thead><tbody id="ngBody"></tbody></table></div>
+        <p class="note">每筆 NG 紙張帶入 NG 當下的數據採樣值（數據欄位與「即時數據」的點位設定相同）。按「看照片」會回到 AOI 首頁顯示那一張紙的所有照片。</p>
+      </div>
+    </section>
+
+    <!-- AOI｜剔除與警報 -->
+    <section id="pg-aoi-reject" class="tab" hidden>
+      <div class="rjgrid">
+        <div class="card" data-mode="link"><div class="bar"><h2>目前這一捆</h2><span class="muted small" id="rjSrc"></span></div>
+          <div class="rjbig">第 <b id="rjBundle">-</b> 捆　第 <b id="rjSheet">-</b> 張</div>
+          <p class="rjwarn" id="rjWarn" hidden></p>
+          <p class="note" id="rjNote"></p></div>
+        <div class="card"><h2>警報狀態</h2>
+          <div class="rjrow"><span>連續 NG</span><b id="rjConsec">-</b></div>
+          <div class="rjrow"><span id="rjRateLab">NG 率</span><b id="rjRate">-</b></div>
+          <div class="rjalarm" id="rjAlarm">警報：無</div>
+          <button class="btn warn mid ops-only" id="btnAlarmReset" type="button">警報復歸</button>
+        </div>
+        <div class="card"><div class="bar"><h2>本批統計</h2><span class="muted small" id="rjSince"></span></div>
+          <div class="rjrow" data-mode="link"><span>總捆數（糊箱機）</span><b id="rjBundles">0</b></div>
+          <div class="rjrow" data-mode="link"><span>剔除捆數</span><b id="rjRejected">0</b></div>
+          <div class="rjrow" data-mode="link"><span>強制排出</span><b id="rjEjected">0</b></div>
+          <div class="rjrow"><span>警報次數</span><b id="rjAlarms">0</b></div>
+          <p class="note" data-mode="link">糊箱機總捆數歸零（誤按、換單或換班都一樣），上一批自動存檔，另開一批新記錄。</p>
+        </div>
+      </div>
+      <div class="card fill" data-mode="solo">
+        <div class="bar"><h2>最近有問題的紙</h2></div>
+        <div class="scrollbox both grow"><table class="t"><thead><tr><th>時間</th><th>紙張序號</th><th>判定</th><th>位置／原因</th></tr></thead><tbody id="rjBad"></tbody></table></div>
+        <p class="note">單機模式不算捆數。全部的紙（含 OK）在那一批資料夾的「每張紙紀錄.csv」。</p>
+      </div>
+      <div class="card fill" data-mode="link">
+        <div class="bar"><h2>最近的捆</h2><span class="spacer"></span><a class="btn plain small" href="/api/reject/csv" id="btnRjCsv">匯出 CSV</a></div>
+        <div class="scrollbox both grow"><table class="t"><thead><tr><th>捆號</th><th>張數</th><th>NG 張數</th><th>有問題的張（捆內第幾張）</th><th>結束方式</th><th>結果</th><th>時間</th></tr></thead><tbody id="rjBody"></tbody></table></div>
+        <p class="note">滿捆或提早排出，這捆就結束；強制排出的捆張數比較少，用黃底標示。「有問題的張」是這捆裡第幾張（從 1 算起），可以直接去那一捆數第幾張抽出來看。捆裡有問題時要整捆剔除、只警報或停機，照「設定｜公共」的剔除設定。</p>
+      </div>
+    </section>
+
+    <!-- AOI｜SPC -->
+    <section id="pg-aoi-spc" class="tab" hidden>
+      <div class="card fill">
+        <div class="bar"><h2>SPC／Cp、Cpk</h2><span class="muted small" id="spcInfo"></span><span class="spacer"></span><button class="btn plain" id="btnSpcReload" type="button">重新整理</button></div>
+        <div class="scrollbox both grow"><table class="t nowrap"><thead><tr><th class="l">項目</th><th>下限</th><th>上限</th><th>筆數</th><th>平均</th><th>標準差</th><th>最小</th><th>最大</th><th>Cp</th><th>Cpk</th><th>趨勢</th></tr></thead><tbody id="spcBody"></tbody></table></div>
+        <p class="note">數值來自 IV4 自動傳送的工具數值（要在「設定 → AOI」開啟自動傳送）。上下限改完按「儲存上下限」；沒填上下限只算平均和標準差。Cp、Cpk 至少要 2 筆。</p>
+        <div class="row"><button class="btn pri" id="btnSpcSave" type="button" data-perm-btn="feat.spc">儲存上下限</button></div>
+      </div>
+    </section>
+
+    <!-- 資料管理 -->
+    <section id="pg-files" class="tab files" hidden>
+      <div class="card fm-tree"><div class="bar"><h2>資料夾</h2><span class="spacer"></span><button class="btn plain small" id="fmMkdir" type="button">＋新增資料夾</button></div>
+        <div class="scrollbox both grow" id="fmTree"></div></div>
+      <div class="fm-main">
+        <div class="card">
+          <div class="bar"><h2 id="fmPath">-</h2><span class="muted small" id="fmCount"></span><span class="spacer"></span>
+            <span class="seg" id="fmFilter" hidden><button type="button" data-f="all" class="on">全部</button><button type="button" data-f="NG">只看 NG</button><button type="button" data-f="OK">只看 OK</button></span>
+            <button class="btn plain small" id="fmUp" type="button">↑ 上一層</button></div>
+          <div class="row fm-acts"><span class="muted small" id="fmSel">已選 0 個</span>
+            <button class="btn plain small" data-fm="open" id="fmOpenBtn" type="button">開啟／預覽</button>
+            <button class="btn plain small" data-fm="rename" type="button">重新命名</button>
+            <button class="btn plain small" data-fm="copy" type="button">複製到…</button>
+            <button class="btn plain small" data-fm="move" type="button">移動到…</button>
+            <button class="btn plain small" data-fm="export" type="button">匯出到 USB</button>
+            <button class="btn plain small" data-fm="exportng" id="fmExpNg" type="button" hidden>匯出本批 NG 照片</button>
+            <button class="btn plain small" data-fm="zip" type="button">壓縮成 ZIP</button>
+            <button class="btn danger small" data-fm="delete" type="button">刪除</button></div>
+          <div class="scrollbox both fm-list" id="fmList"></div>
+          <div class="row fm-pager" id="fmPager" hidden><button class="btn plain small" id="fmPgPrev" type="button">‹ 上一頁</button><span id="fmPgInfo" class="muted small"></span><button class="btn plain small" id="fmPgNext" type="button">下一頁 ›</button></div>
+          <p class="note">記錄中的檔案和資料夾不能改名、移動或刪除。刪除前會跳確認視窗並要帳號密碼，刪掉的東西先放到資源回收筒。AOI 照片資料夾會用縮圖顯示。</p>
+        </div>
+        <div class="card fm-prev" id="fmPrev" hidden><div class="bar"><h2 id="fmPrevT">預覽</h2><span class="spacer"></span><span id="fmPrevNav" hidden><button class="btn plain small" id="fmPrevPrev" type="button">‹ 上一張</button><button class="btn plain small" id="fmPrevNext" type="button">下一張 ›</button><button class="btn plain small" id="fmPrevBig" type="button">放大檢視</button><button class="btn plain small" id="fmPrevNg" type="button">在 NG 分析查看</button></span><a class="btn plain small" id="fmPrevDl" href="#" download>下載</a><button class="btn plain small" id="fmPrevX" type="button">關閉</button></div>
+          <div class="scrollbox both fm-prevbox" id="fmPrevBox"></div></div>
+      </div>
+    </section>
+
+    <!-- AOI｜當前數據 -->
+    <section id="pg-aoi-data" class="tab" hidden>
+      <h2 class="pg-title">當前數據</h2>
+      <div class="cards" id="aoiCards"></div>
+    </section>
+
+    <!-- AOI｜相機設定 -->
+    <section id="pg-aoi-cam" class="tab cam" hidden>
+      <div class="cam-left">
+        <div class="card">
+          <div class="bar"><h2>IV4 連線</h2><span class="spacer"></span><b id="camConn" class="st-off">● 離線</b>
+            <button class="btn plain small ops-only" id="btnCamConn">連線</button></div>
+          <div class="small" id="camAddr"></div>
+          <div class="boxes three">
+            <div class="box"><span>運轉狀態</span><b id="camRun">-</b></div>
+            <div class="box"><span>錯誤</span><b id="camErr">-</b></div>
+            <div class="box"><span>警告</span><b id="camWarn">-</b></div>
+          </div>
+          <div class="row ops-only">
+            <button class="btn plain" id="btnCamT1">觸發測試（T1）</button>
+            <button class="btn plain" id="btnCamWc">清除警告</button>
+            <button class="btn plain" id="btnCamReload">重新讀取全部</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="bar"><h2>程式</h2><span class="spacer"></span><span class="muted small" id="camProgNow">目前執行 -</span></div>
+          <label class="fl">選擇程式（點選後按「切換」）<select class="in" id="camProgSel"></select></label>
+          <label class="fl">程式名稱（最多 16 字）<span class="row"><input class="in" id="camProgName" maxlength="16" style="flex:1;min-width:120px">
+            <button class="btn pri ops-only" id="btnCamSwitch">切換</button><button class="btn plain ops-only" id="btnCamRename">改名</button></span></label>
+          <p class="note">IV4 只能讀到目前執行中程式的名稱。其他程式的名稱是切換過時記住的。程式的「切換方法」要設為「面板/PC/通訊/自動切換」才能用通訊切換。</p>
+        </div>
+        <div class="card">
+          <h2>統計與時間</h2>
+          <div class="boxes three">
+            <div class="box"><span>觸發數</span><b id="camTrig">-</b></div>
+            <div class="box"><span>觸發錯誤</span><b id="camTrigErr">-</b></div>
+            <div class="box"><span>FTP 傳送完成</span><b id="camRfc">-</b></div>
+          </div>
+          <div class="small" id="camTime">IV4 時間 -</div>
+          <div class="row ops-only"><button class="btn danger" id="btnCamStc">重置統計</button><button class="btn plain" id="btnCamSync">同步電腦時間</button></div>
+        </div>
+        <div class="card">
+          <div class="bar"><h2>最近收到的自動傳送字串</h2><span class="muted small">現場確認 IV4 送來的格式用（最新的在上面）</span></div>
+          <div class="scrollbox both" style="max-height:160px"><pre class="rawbox" id="camRaw">-</pre></div>
+          <p class="note">正常的字串長這樣：<code>RT,01234,OK,10000000,00013,006,01,OK,0000080 …</code>（結果編號、綜合判定、處理時間、各工具判定；IV4 使用者手冊 9-161／9-162 頁）。看到別的格式請拍給祥展自動化。</p>
+        </div>
+        <div class="card" data-perm="aoi.backup" id="cardIv4Bk">
+          <div class="bar"><h2>IV4 設定備份</h2><span class="spacer"></span>
+            <select class="in" id="bkScope" style="width:150px"><option value="current">目前程式</option><option value="all">全部 P000～P031</option></select>
+            <button class="btn pri" id="btnBkSave" type="button">備份</button></div>
+          <div class="scrollbox both" style="max-height:220px"><table class="t"><thead><tr><th class="l">備份時間</th><th class="l">程式</th><th style="width:150px">操作</th></tr></thead><tbody id="bkBody"><tr><td colspan="3" class="muted">-</td></tr></tbody></table></div>
+          <p class="note">只能備份 IV4 指令讀得到的部分：程式名稱、各工具界定值、學習 OCR 基準文字、FTP 檔名。基準圖像和工具位置讀不出來，換新的 IV4 要先用 SD 卡備份（手冊 8-19 頁）或 IV-Navigator 統一備份（7-9 頁）還原，再用這裡補回界定值。備份全部程式、還原時會切換 IV4 程式，要先停止採集；做完會切回原本的程式。</p>
+        </div>
+      </div>
+      <div class="card cam-right">
+        <div class="bar"><h2 id="camThTitle">判定界定值</h2><span class="muted small">工具 00～64；改完按「寫入」立即生效</span><span class="spacer"></span>
+          <button class="btn plain ops-only" id="btnCamScan">全部讀取</button></div>
+        <div class="scrollbox grow"><table class="t"><thead><tr><th style="width:7%">工具</th><th style="width:17%">類型（自訂）</th><th>下限（目前）</th><th>下限（新）</th><th>上限（目前）</th><th>上限（新）</th><th style="width:130px">操作</th></tr></thead>
+        <tbody id="camTools"><tr><td colspan="7" class="muted">連線後按「全部讀取」</td></tr></tbody></table></div>
+        <h3>FTP 檔名</h3>
+        <div class="fields">
+          <label>條件<select class="in" id="camFnCond" style="width:110px"><option value="1">條件 1</option><option value="2">條件 2</option><option value="3">條件 3</option><option value="4">條件 4</option></select></label>
+          <label>目前檔名<span class="static mono" id="camFnCur">-</span></label>
+          <label>新檔名<input class="in" id="camFnNew" maxlength="64" style="width:220px"></label>
+          <button class="btn pri ops-only" id="btnCamFn" type="button">寫入</button>
+        </div>
+        <p class="note">這一頁的項目都是透過 IV4 的 TCP/IP 無協議指令修改（手冊 9-146 頁起）：界定值 DR／DW、程式 PR／PW、程式名稱 PNR／PNW、FTP 檔名 FNR／FNW、統計 STR／STC、時間 TR／TC。工具類型需自行命名（IV4 指令無法讀出工具名稱）。界定值是 IV4 的原始數值（例如 23.25 mm 為 23250）。</p>
+      </div>
+    </section>
+
+    <!-- 設定｜公共 -->
+    <section id="pg-set-pub" class="tab settings" hidden>
+      <div class="card" data-perm="data.file">
+        <div class="bar"><h2>檔名與儲存資料夾</h2><span class="muted small">建議：C:\AOI生產優化系統\程式\ 放各版 EXE，C:\AOI生產優化系統\資料\ 放設定和紀錄；AOI 影像量大可以另外指到 D 槽</span></div>
+        <h3 class="sh">即時數據</h3>
+        <div class="fields">
+          <label>檔名名稱<input class="in" data-k="file.prefix" id="recNameIn" style="width:200px"></label>
+          <label>儲存資料夾<span class="row"><input class="in" data-k="file.folder" style="width:320px"><button class="btn plain admin-only" data-browse="file.folder" type="button">瀏覽…</button></span></label>
+          <label>檔名預覽<span class="static mono link" id="recPreview"></span></label>
+        </div>
+        <h3 class="sh">AOI 影像</h3>
+        <div class="fields">
+          <label>資料夾名稱<input class="in" data-k="aoi.name" style="width:150px" id="aoiNameIn"></label>
+          <label>儲存資料夾<span class="row"><input class="in" data-k="aoi.folder" style="width:300px"><button class="btn plain admin-only" data-browse="aoi.folder" type="button">瀏覽…</button></span></label>
+          <label>資料夾預覽<span class="static mono link" id="aoiPreview"></span></label>
+          <label data-perm="prod.delay">照片傳送延遲補償（毫秒）<input class="in" data-k="aoi.delay_ms" data-int style="width:100px"></label>
+        </div>
+      </div>
+      <div class="card feat-card">
+        <div class="bar"><h2>功能使用</h2></div>
+        <p class="note feat-note"></p>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:34%" class="l">功能</th><th style="width:22%">使用</th><th class="l">說明</th></tr></thead><tbody class="feat-body"></tbody></table></div>
+      </div>
+      <div class="card" data-perm="data.backup" id="cardBackup">
+        <div class="bar"><h2>每天自動備份</h2><span class="spacer"></span><label class="switch"><input type="checkbox" data-k="backup.on"><i></i><em></em></label></div>
+        <div class="fields">
+          <label>備份時間<input class="in mono" data-k="backup.time" style="width:90px" placeholder="23:30"></label>
+          <label>備份到<span class="row"><input class="in" data-k="backup.folder" style="width:280px" placeholder="空白＝程式資料夾裡的「備份」"><button class="btn plain admin-only" data-browse="backup.folder" type="button">瀏覽…</button></span></label>
+          <label>保留幾天<input class="in" data-k="backup.keep_days" data-int style="width:80px"></label>
+          <label>備份內容<select class="in fitw" data-k="backup.what"><option value="settings">設定、帳號、客戶與配方（不含影像）</option><option value="settings_rec">設定＋即時數據紀錄</option></select></label>
+        </div>
+        <div class="row"><span class="muted small">上次備份</span><b id="bkLast" class="small">-</b><span class="spacer"></span><button class="btn plain small" id="btnBkNow" type="button">立即備份</button><button class="btn plain small" id="btnBkRestore" type="button">還原…</button></div>
+        <p class="note">誰能開關、誰能改這張卡片，在「權限」頁的權限表設定（項目「每天自動備份」）。備份失敗會寫事件紀錄。還原前會先把目前的設定另存一份，要輸入「還原」兩個字才執行。</p>
+      </div>
+      <div class="card" data-perm="prod.shift">
+        <h2>班別設定</h2>
+        <div class="fields">
+          <label>班數<select class="in fitw" data-k="shift.count"><option value="3">3 班</option><option value="2">2 班</option><option value="1">1 班</option></select></label>
+          <label>換班方式<span class="static">手動：按頂部「班別」選下一班</span></label>
+          <label>當日總計換日時間<input class="in mono" data-k="shift.day_reset" style="width:90px" placeholder="00:00"></label>
+        </div>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:40px">#</th><th>班別名稱</th><th>開始</th><th>結束</th><th>使用</th></tr></thead><tbody id="shiftBody"></tbody></table></div>
+        <div class="fields">
+          <label class="inline"><input type="checkbox" data-k="shift.remind"> 時間到了還沒換班：頂部「班別」閃黃色提醒，事件紀錄寫一筆</label>
+          <label class="inline"><input type="checkbox" data-k="shift.mismatch"> 選了跟時間不符的班：跳提示，可以選「仍用這一班」</label>
+        </div>
+        <p class="note">每班的張數、OK／NG、未檢查、停機、OEE 都從「實際按換班的那一刻」切開計算。提示只是提醒，不會鎖住任何操作；沒換班就一直算在原本的班。當日總計照樣在換日時間歸零，跟班別分開算。換班按鈕要不要密碼，在「權限 › 按鈕密碼保護」設定。</p>
+      </div>
+      <div class="card" data-perm="prod.oee" data-feat="oee">
+        <h2>生產效率（OEE）</h2>
+        <div class="fields">
+          <label>標準車速（Pcs/min）<input class="in" data-k="oee.std_speed" data-num style="width:100px"></label>
+          <label>計算單位<span class="static">每班、每天</span></label>
+        </div>
+        <h3 class="sh">算「計畫停機」不算損失的停機原因</h3>
+        <div class="row" id="oeePlanned"></div>
+        <p class="note">OEE ＝ 稼動率 × 性能 × 良率。稼動率 ＝ 運轉時間 ÷（班別時間 − 計畫停機）；性能 ＝ 實際張數 ÷（運轉時間 × 標準車速）；良率 ＝ OK 張數 ÷ 總張數（NG 和未檢查都算不良）。停機時間來自「停機紀錄」，所以要一起開；標準車速建議填機台規格最高車速（FB-922 是 360 張/分）。</p>
+      </div>
+      <div class="card" data-perm="data.report" data-feat="report">
+        <div class="bar"><h2>給客戶的品質報告</h2><span class="spacer"></span><button class="btn pri small" id="btnMakeReport" type="button">產生目前這一批的報告</button></div>
+        <div class="fields">
+          <label>產生方式<select class="in fitw" data-k="report.auto"><option value="true">換批時（停止檢查）自動產生</option><option value="false">按按鈕才產生</option></select></label>
+          <label class="inline"><input type="checkbox" data-k="report.pdf"> 同時轉成 PDF（用 Windows 內建 Edge 在背景轉，不影響生產）</label>
+          <label>報告抬頭（公司名稱）<input class="in" data-k="report.title" maxlength="40" style="width:220px"></label>
+          <label class="inline"><input type="checkbox" data-k="report.sign"> 最下面加簽核欄</label>
+          <label>報告存放資料夾<input class="in" data-k="report.folder" style="width:220px"></label>
+        </div>
+        <div class="row" id="rpItems"></div>
+        <div class="scrollbox both" style="max-height:200px"><table class="t"><thead><tr><th class="l">報告</th><th>時間</th><th>大小</th><th>操作</th></tr></thead><tbody id="rpBody"></tbody></table></div>
+        <p class="note">換批時自動產生，存到「報告存放資料夾\客戶_廠\」。內部用的停機紀錄、SPC 圖預設不放，要放可以勾。PDF 轉不出來時（例如電腦沒有 Edge），HTML 版照常可以開，用瀏覽器「列印 → 另存 PDF」。</p>
+      </div>
+      <div class="card" data-perm="prod.stop" data-feat="downtime">
+        <div class="bar"><h2>停機紀錄</h2><span class="spacer"></span><a class="btn plain small" href="/api/downtime/csv" id="btnDtCsv">匯出本月 CSV</a></div>
+        <div class="fields">
+          <label>停機判斷（車速為 0 超過幾秒）<input class="in" data-k="downtime.threshold_s" data-int style="width:90px"></label>
+          <label>儲存資料夾<input class="in" data-k="downtime.folder" style="width:220px"></label>
+        </div>
+        <h3 class="sh">停機原因清單（操作員只能從這份清單選）</h3>
+        <div class="row" id="dtReasons"></div>
+        <div class="row"><input class="in" id="dtNew" maxlength="20" placeholder="新的原因" style="width:160px"><button class="btn plain small" id="dtAdd" type="button">＋新增原因</button></div>
+        <h3 class="sh">最近的停機</h3>
+        <div class="scrollbox both" style="max-height:200px"><table class="t"><thead><tr><th>開始</th><th>結束</th><th>時間</th><th class="l">原因</th><th class="l">訂單</th></tr></thead><tbody id="dtBody"></tbody></table></div>
+        <p class="note">這份清單是全系統唯一的停機原因清單，機台異常清單、OEE 計畫停機都用它。停機（車速為 0 超過設定秒數）時：如果當下有「停機」等級的機台異常，自動帶入那個異常的停機原因，操作員不用選；沒有異常才跳出視窗讓操作員選（可以按「稍後再填」，之後在這裡補）。</p>
+      </div>
+      <div class="card" data-perm="prod.reject" data-feat="reject">
+        <h2>剔除與警報</h2>
+        <div class="fields">
+          <label data-mode="link">捆內有 NG 時<select class="in fitw" data-k="reject.action"><option value="reject">整捆剔除</option><option value="alarm">只警報</option><option value="stop">停機</option></select></label>
+          <label>連續 NG 幾張發警報<input class="in" data-k="reject.consec_ng" data-int style="width:80px"></label>
+          <label>NG 率警報：最近幾張<input class="in" data-k="reject.rate_n" data-int style="width:90px"></label>
+          <label>NG 率超過（%）<input class="in" data-k="reject.rate_pct" data-num style="width:80px"></label>
+          <label class="inline"><input type="checkbox" data-k="reject.stop_on_alarm"> 警報時要求停機</label>
+        </div>
+        <p class="note"><span data-mode="solo">單機模式不算捆數，只有連續 NG、NG 率警報。</span><span data-mode="link">一捆幾張照糊箱機的設定（讀糊箱機的「每捆張數」）。剔除和警報要寫入的 PLC 軟元件在「設定｜AOI › 剔除與警報的軟元件」。</span></p>
+      </div>
+      <div class="card" id="cardMyPw">
+        <h2>密碼</h2>
+        <div class="fields">
+          <label id="myPwLabel">我的密碼</label>
+          <label>舊密碼<input class="in" type="password" id="myPwOld" autocomplete="current-password" style="width:150px"></label>
+          <label>新密碼<input class="in" type="password" id="myPwNew" autocomplete="new-password" style="width:150px"></label>
+          <label>確認新密碼<input class="in" type="password" id="myPwNew2" autocomplete="new-password" style="width:150px"></label>
+          <button class="btn pri" id="btnMyPw" type="button">變更</button>
+        </div>
+        <p class="note">這裡只能改自己的密碼；權限頁「可以改自己的密碼」沒打勾的帳號（預設主管、操作員）不能改，操作員、管理員的密碼由主管在「權限」頁改，主管的密碼由廠商或機械廠改。忘記密碼時，由祥展自動化用廠商帳號登入重設。</p>
+      </div>
+      <div class="card">
+        <h2>關於這個程式</h2>
+        <div class="fields"><label>程式版本<span class="static mono" id="abVer">-</span></label><label>建置時間<span class="static" id="abBuild">-</span></label></div>
+        <p class="note">版本號也顯示在畫面最上方，回報問題拍照時請一起拍進去。</p>
+        <p class="note">更新程式：先到「恢復出廠」頁按「匯出目前設定」備份 → 結束程式 → 把新版 EXE 放進同一個資料夾 → 開新版 EXE。新版第一次開會自動把設定複製到「設定備份\換版前_…」。舊版 EXE 留著可以退回，確定沒問題再刪。</p>
+      </div>
+    </section>
+
+    <!-- 設定｜連線 -->
+    <section id="pg-set-conn" class="tab settings" data-perm="conn" hidden>
+      <div class="card" id="cardMode" data-perm="conn.plcs">
+        <h2>運轉模式</h2>
+        <select data-k="run_mode" id="runMode" hidden><option value="solo">單機</option><option value="link">連線</option></select>
+        <div class="modes">
+          <button type="button" class="modebtn" data-rm="solo"><b>單機</b><span>只連 AOI 這台 PLC</span><span>車速：測速輪、光電自己算</span><span>張數：光電自己數</span><span>不算捆數</span></button>
+          <button type="button" class="modebtn" data-rm="link"><b>連線</b><span>讀糊箱機、印刷機等其他 PLC</span><span>車速、張數一樣自己算</span><span>捆數：讀糊箱機來算</span><span>可以新增想要的數值一起存</span></button>
+        </div>
+        <p class="note" id="rmInfo"></p>
+        <div class="row"><button class="btn plain small" id="btnGoTags" type="button">＋ 新增要一起存的數值</button><span class="muted small">到「即時數據 › 點位設定」。新增的數值會一起存進：每張紙紀錄、每捆紀錄、NG 分析、記錄檔案。</span></div>
+      </div>
+      <div class="card" data-perm="conn.plcs">
+        <div class="bar"><h2>PLC 清單</h2><span class="spacer"></span><button class="btn pri small" id="btnPlcAdd" type="button">＋ 新增 PLC</button></div>
+        <div class="scrollbox both"><table class="t"><thead><tr><th>使用</th><th>自動連線</th><th class="l">名稱</th><th>種類</th><th>通訊協定</th><th>IP／串列埠</th><th>埠號／站號</th><th>狀態</th><th>操作</th></tr></thead><tbody id="plcBody"></tbody></table></div>
+        <div class="fields">
+          <label>讀取週期（ms）<span class="static">同「即時數據 › 採集方式 › 取樣週期」</span></label>
+          <label>逾時（ms）<input class="in" data-k="plc.timeout_ms" data-int style="width:90px"></label>
+          <label>斷線重試間隔<span class="static">5 秒 → 10 → 30 → 60 秒（之後每 60 秒）</span></label>
+        </div>
+        <p class="note">「不使用」的 PLC 不連線、不跳異常。連線失敗只在事件紀錄寫一筆，自動重試的間隔逐漸拉長，不跳彈出視窗；頂部「機台連線」燈：使用中的都連上是綠燈，有一台斷線變紅並寫出哪一台，點燈可看每台狀態。三菱用網路線時選 SLMP（TCP 或 UDP）或 MODBUS/TCP，PLC 只要加參數，程式不用改；用 RS-485 時選 MC 4C（FX5U 內建 RS-485 埠或加 485 板，iQ-R 要加 C24 模組）。其他廠牌用 MODBUS（TCP 或 RTU）。印刷機（力士樂）預設「不使用」，資料由人機轉傳到 AOI 的 D／M 區，從 AOI 讀。所有填軟元件的格子都要先選這張清單裡的 PLC；改了某台的種類或通訊協定，儲存時會檢查所有用到它的格子，格式不合的列出來，修好才能儲存。新增、修改、刪除 PLC 後要按「儲存設定」。</p>
+      </div>
+      <div class="card">
+        <div class="bar"><h2>AOI 連線（FTP 伺服器與 IV4 通訊）</h2><span class="spacer"></span><span class="small" id="ftpStatus"></span></div>
+        <div class="fields">
+          <label>IV4 IP 位址<input class="in" data-k="iv4.ip" style="width:150px"></label>
+          <label>IV4 通訊埠<input class="in" data-k="iv4.port" data-int style="width:90px"></label>
+          <label>連線測試<button class="btn plain" id="btnIv4Test" type="button">測試</button></label>
+        </div>
+        <div class="fields">
+          <label>FTP 伺服器<span class="switch"><input type="checkbox" data-k="ftp.enabled" class="admin-edit"><i></i><em></em></span></label>
+          <label>FTP 埠<input class="in admin-edit" data-k="ftp.port" data-int style="width:80px"></label>
+          <label>FTP 帳號<input class="in admin-edit" data-k="ftp.user" maxlength="48" style="width:150px"></label>
+          <label>FTP 密碼<span class="row"><span class="static mono" id="ftpPwShow">********</span>
+            <button class="btn plain small admin-only" id="btnFtpPw" type="button">變更密碼…</button>
+            <button class="btn danger small admin-only" id="btnFtpPwClear" type="button">忘記密碼（清除）</button></span></label>
+        </div>
+        <h3 class="sh">判定結果接收方式</h3>
+        <div class="fields">
+          <label>每張判定結果<select class="in fitw" data-k="iv4.auto_result"><option value="true">IV4 自動傳送（8500 埠，建議）</option><option value="false">讀 FTP 照片檔名</option></select></label>
+          <label class="inline"><input type="checkbox" data-k="aoi.ftp_ng_only"> IV4 只用 FTP 傳 NG 照片（OK 照片不傳，靠自動傳送計數）</label>
+          <label>連線狀態<span class="static" id="iv4AutoState">-</span></label>
+        </div>
+        <p class="note">選「IV4 自動傳送」時，軟體連上 IV4 後會自動下指令（OE,1）開啟自動傳送，IV4 上不用另外設定。照片改由 IV4 的 FTP 傳送條件設成「只傳 NG」，車速快也不容易塞住（IV4 的 FTP 暫存只有 20 張）。IV4 端 FTP 設定：輸出位置選 FTP、IP 填這台電腦的 IP、Port 同上、帳號密碼同上、檔案格式 JPEG。FTP 設定只能在工業電腦上修改。</p>
+      </div>
+      <div class="card">
+        <h2>網頁功能設定</h2>
+        <div class="fields admin-only">
+          <label>網頁功能<span class="switch"><input type="checkbox" data-k="web.enabled"><i></i><em></em></span></label>
+          <label>網頁 Port<input class="in" data-k="web.port" data-int style="width:90px"></label>
+          <label>允許網頁操作<span class="switch"><input type="checkbox" data-k="web.allow_ops"><i></i><em></em></span></label>
+          <label>連線網址<span class="static mono link" id="lanUrls"></span></label>
+        </div>
+        <p class="note admin-only">同一個網路的手機或人機，用瀏覽器打開連線網址，用帳號和密碼登入後即可觀看（帳號在「權限」頁設定）。「允許網頁操作」關閉時，網頁只能看；設定頁一律只能在工業電腦上使用。網頁功能與 Port 修改後需重新啟動程式。</p>
+        <p class="note remote-only">網頁功能設定只能在工業電腦上修改。</p>
+      </div>
+      <div class="card">
+        <div class="bar"><h2>進階：MODBUS 軟元件分配</h2><span class="spacer"></span><span class="muted small" id="mapTotal"></span><button class="btn plain" id="btnMapReset" type="button">恢復三菱預設值</button></div>
+        <p class="note">三菱的 PLC 選 MODBUS/TCP 時用到：點位照樣填 D100、M10，軟體用這張表換成 MODBUS 位址。FX5U 沒改過分配就不用動；R04EN 的分配要跟 GX Works3 設的一樣。所有三菱 PLC 共用這張表。</p>
+        <div class="scrollbox mapset"><table class="t"><thead><tr><th style="width:10%">軟元件</th><th style="width:26%">MODBUS 種類</th><th style="width:16%">起始位址（16 進位）</th><th style="width:12%">點數</th><th style="width:14%">編號進位</th><th>操作</th></tr></thead>
+        <tbody id="mapBody"></tbody></table></div>
+        <div class="fields">
+          <label>軟元件<input class="in up" id="meDev" style="width:80px"></label>
+          <label>MODBUS 種類<select class="in" id="meTable" style="width:190px"><option value="coil">線圈 Coil（FC01）</option><option value="input">輸入 Input（FC02）</option><option value="holding">保持暫存器（FC03）</option></select></label>
+          <label>起始位址<input class="in up" id="meStart" style="width:100px"></label>
+          <label>點數<input class="in" id="meCount" style="width:90px"></label>
+          <label>編號進位<select class="in" id="meBase" style="width:110px"><option value="dec">10 進位</option><option value="oct">8 進位</option><option value="hex">16 進位</option></select></label>
+          <span class="row"><button class="btn pri" id="btnMapAdd" type="button">新增</button><button class="btn plain" id="btnMapSave" type="button" disabled>儲存修改</button></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 設定｜即時數據 -->
+    <section id="pg-set-data" class="tab settings" hidden>
+      <div class="card" data-perm="live.tags">
+        <h2>採集方式</h2>
+        <div class="fields">
+          <label>採集模式<span class="static">軟體採集</span></label>
+          <label>取樣週期（ms）<input class="in" data-k="plc.poll_ms" data-int style="width:100px"></label>
+          <label>範圍<span class="static">200～10000 ms，建議 500</span></label>
+          <label>開始／停止<span class="static">只在軟體按（即時監控的「開始採集」「停止採集」）</span></label>
+        </div>
+        <p class="note">車速紀錄全部由軟體自己取樣、自己存檔，不用 PLC 的觸發信號和 SM1312。每台 PLC 的點位合併成少數幾次批次讀取，PLC 程式不用改，對掃描時間影響很小。曲線要更細可以調到 500 ms；低於 200 ms 不建議（電腦和網路負擔變大、CSV 檔變很大）。檔名、儲存資料夾在「公共」頁；檔案內每一列會加上「客戶」「廠」「版號」。</p>
+      </div>
+      <div class="card" data-perm="live.tags">
+        <h2>指示燈</h2>
+        <div class="scrollbox x"><table class="t"><thead><tr><th style="width:40px">#</th><th style="width:90px">燈色</th><th class="l">顯示名稱</th><th>軟元件</th></tr></thead>
+        <tbody id="ioBody"></tbody></table></div>
+        <p class="note">「觸發」「採集」兩個燈由軟體自己亮（每取樣一次閃一下、採集中亮），不讀 PLC。異常復歸搬到「機台異常」頁。</p>
+      </div>
+      <div class="card" id="cardChart">
+        <h2>曲線圖與車速</h2>
+        <div data-perm="live.tags" class="fields-wrap">
+        <div class="fields">
+          <label>曲線軟元件（線速度 m/min）<input class="in up" data-k="chart.device" data-dev="word" style="width:100px"></label>
+          <label>名稱<input class="in" data-k="chart.name" style="width:160px"></label>
+          <label>格式<select class="in" data-k="chart.type" data-types="word" style="width:170px"></select></label>
+          <label>小數位數<input class="in" data-k="chart.decimals" data-int style="width:70px"></label>
+          <label>單位<input class="in" data-k="chart.unit" style="width:100px"></label>
+          <label>縱軸範圍<span class="static">固定 0～400</span></label>
+        </div>
+        <div class="fields">
+          <label data-mode="link">設定車速軟元件（PLC，m/min）<input class="in up" data-k="speed.set_device" data-dev="word" data-blank="1" style="width:100px" placeholder="空白＝不顯示"></label>
+          <label data-mode="link">設定車速格式<select class="in" data-k="speed.set_type" data-types="word" style="width:170px"></select></label>
+          <label data-mode="link">小數位數<input class="in" data-k="speed.set_decimals" data-int style="width:70px"></label>
+        </div>
+        </div>
+        <div data-perm="prod.circ" class="wheel-wrap">
+          <h3 class="sh">印刷輪清單</h3>
+          <div class="fields">
+            <label>使用中<select class="in" data-k="speed.wheel" id="wheelSel" style="width:240px"></select></label>
+            <label>換算範例<span class="static mono" id="wheelEx"></span></label>
+          </div>
+          <div class="scrollbox both wheelbox"><table class="t"><thead><tr><th style="width:90px">選用</th><th>名稱</th><th style="width:160px">圓周（mm）</th><th style="width:150px">操作</th></tr></thead>
+          <tbody id="wheelBody"></tbody></table></div>
+          <div class="row">
+            <input class="in" id="wheelName" placeholder="名稱，例如 FB922" style="width:180px" maxlength="30">
+            <input class="in" id="wheelCirc" placeholder="圓周 mm" inputmode="decimal" style="width:110px">
+            <button class="btn pri" id="btnWheelAdd" type="button">＋新增印刷輪</button>
+            <span class="muted small">名稱不可重複；圓周 100～5000 mm；使用中的不能刪。改完按「儲存設定」生效。</span>
+          </div>
+          <p class="note"><b data-mode="solo">單機模式用光電量的紙距算 Pcs/min，還沒量到紙距前才先用印刷輪圓周。</b>印刷輪基本只設定一次。權限預設：廠商、機械廠「可以改」；主管、管理員「只能看」；操作員「隱藏」。</p>
+        </div>
+        <p class="note">切換車速：開 → 車速（Pcs/min）＝ 線速度（m/min）× 1000 ÷ 印刷輪圓周（mm）。例：180.0 × 1000 ÷ 600.0 ＝ 300 Pcs/min。曲線圖、大字數值、速度陣列都跟著換算；頂部「當前車速」照常顯示。記錄檔欄位依序為：時間、客戶、廠、版號、印刷輪、設定車速（m/min）、實際車速（Pcs/min）、線速度（m/min），再接其他點位。</p>
+      </div>
+      <div class="card" data-perm="live.tags">
+        <div class="bar"><h2>點位設定</h2><span class="spacer"></span><span class="muted small" id="tagTotal"></span>
+          <button class="btn plain" id="btnBatch" type="button">批次新增…</button>
+          <button class="btn plain" id="btnImport" type="button">匯入點位 CSV</button>
+          <input type="file" id="fileImport" accept=".csv,text/csv" hidden>
+          <button class="btn plain" id="btnExport" type="button">匯出點位 CSV</button>
+          <button class="btn danger" id="btnClear" type="button">全部清除</button></div>
+        <div class="scrollbox tagset"><table class="t"><thead><tr><th style="width:5%">#</th><th style="width:14%">來源 PLC</th><th style="width:10%">軟元件</th><th>中文名稱</th><th style="width:16%">格式</th><th style="width:8%">小數位數</th><th style="width:300px">操作</th></tr></thead>
+        <tbody id="tagSetBody"></tbody></table></div>
+        <div class="fields" id="tagEdit">
+          <label>軟元件<input class="in up" id="teDev" data-dev="any" style="width:100px"></label>
+          <label>中文名稱<input class="in" id="teName" style="width:200px"></label>
+          <label>格式<select class="in" id="teType" data-types="all" style="width:170px"></select></label>
+          <label>小數位數<input class="in" id="teDec" style="width:70px" value="2"></label>
+          <span class="row"><button class="btn pri" id="btnTagAdd" type="button">新增到最後</button><button class="btn plain" id="btnTagSave" type="button" disabled>儲存修改</button></span>
+        </div>
+        <p class="note"><b>這裡的每個數值都會一起存</b>：每張紙紀錄（每一張判定當下的值）、每捆紀錄、NG 分析、記錄檔案。中途增減點位，紀錄會自動換新檔，欄位不會錯開。</p>
+        <p class="note">軟元件檢查（所有填軟元件的格子都一樣）：每格前面先選哪一台 PLC，再依那台的通訊協定檢查格式。三菱：位元用 X、Y、M、L、B、F、SM；字用 D、W、R、ZR、SD；FX5U 的 X／Y 是 8 進位（X17 有、X18 沒有），iQ-R 的 X／Y、B、W 是 16 進位。MODBUS：位元填 0xxxx 線圈或 1xxxx 離散輸入（只讀）；字填 4xxxx 保持暫存器或 3xxxx 輸入暫存器（只讀）。要寫入的格子不能填只讀的 X、1xxxx、3xxxx。這裡的點位也用在 AOI 的即時數值與 NG 分析。修改後請按最下方「儲存設定」。</p>
+      </div>
+    </section>
+
+    <!-- 設定｜AOI -->
+    <section id="pg-set-aoi" class="tab settings" data-perm="aoi.dev" hidden>
+      <div class="card">
+        <h2>儲存與容量</h2>
+        <div class="fields">
+          <label>儲存條件<select class="in fitw" data-k="aoi.save_mode"><option value="ng">只存 NG 的紙</option><option value="all">全部儲存（測試用）</option></select></label>
+          <label>總容量上限（GB）<input class="in" data-k="aoi.capacity_gb" data-num style="width:100px"></label>
+          <label>超過上限時<select class="in fitw" data-k="aoi.over_action"><option value="delete">自動刪除最舊的資料夾</option><option value="stop">停止儲存並警報</option></select></label>
+          <label>目前已使用<span class="static" id="aoiUsed">-</span></label>
+          <label>實際可用<span class="static" id="aoiReal">-</span></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>檢查按鈕與指示燈</h2>
+        <div class="fields">
+          <label>開始檢查（寫 ON；讀到 ON＝檢查中）<input class="in up" data-k="aoi.start_btn" data-dev="bitw" style="width:90px"></label>
+          <label>停止檢查（寫 ON）<input class="in up" data-k="aoi.stop_btn" data-dev="bitw" style="width:90px"></label>
+        </div>
+        <div class="scrollbox x"><table class="t"><thead><tr><th style="width:40px">#</th><th style="width:110px">燈色</th><th class="l">顯示名稱</th><th>軟元件</th></tr></thead><tbody id="aoiLampBody"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>未檢查的紙</h2>
+        <div class="fields">
+          <label>「未檢查」的紙<select class="in fitw" data-k="tools.unchecked"><option value="alarm">計數＋亮 ALARM</option><option value="reject">計數＋剔除輸出</option><option value="mark">只計數</option></select></label>
+        </div>
+        <p class="note">一張紙只要有一張照片 NG，整張就是 NG。照片數不對、判定沒收到 → 判「未檢查」，不算 OK。每一張紙的分法和漏觸發，都從下面「拍照時機」的「每張紙紀錄」讀，不用另外填軟元件。當日總計的換日時間在「公共 › 班別設定」。</p>
+      </div>
+      <div class="card" data-perm="aoi.timing">
+        <div class="bar"><h2>拍照時機（寫入 PLC）</h2><span class="muted small" id="tmLast"></span><span class="spacer"></span><button class="btn plain small" id="btnTmRead" type="button">從 PLC 讀取</button><button class="btn pri small" id="btnTmWrite" type="button">寫入 PLC</button></div>
+        <h3 class="sh">要量的（用尺量，裝好機器設一次）</h3>
+        <div class="fields">
+          <label>鏡頭到紙板高度（mm）<input class="in" data-k="timing.cam_h" data-num style="width:100px"></label>
+          <label>畫面哪一邊跟送紙同方向<select class="in fitw" data-k="timing.cam_side"><option value="long">長邊（橫的）</option><option value="short">短邊（直的）</option></select></label>
+          <span class="fields" id="tmMain"></span>
+        </div>
+        <h3 class="sh">軟體自己算、光電自己量的</h3>
+        <div class="fields" id="tmAuto"></div>
+        <div class="tmcalc" id="tmCalc"></div>
+        <details id="tmAdv"><summary>進階（平常不用動）</summary>
+        <div class="fields">
+          <label class="inline"><input type="checkbox" data-k="timing.auto"> 自動計算視野、拍攝間距、觸發寬度、光電最短 ON</label>
+        </div>
+        <div class="fields" id="tmVals"></div>
+        <div class="fields">
+          <label>視野寬度（送紙方向 mm）<input class="in" data-k="timing.fov" data-num style="width:80px"></label>
+          <label>照片重疊（mm）<input class="in" data-k="timing.overlap" data-num style="width:70px"></label>
+          <label>還沒收到 IV4 處理時間時先用（ms）<input class="in" data-k="timing.proc_ms" data-num style="width:80px"></label>
+        </div>
+        <h3 class="sh">寫到哪台 PLC、哪個軟元件（每個參數都可以自己選）</h3>
+        <div class="scrollbox both"><table class="t"><thead><tr><th class="l">參數</th><th>讀／寫</th><th>PLC・軟元件</th><th>格式</th><th>小數</th></tr></thead><tbody id="tmDevBody"></tbody></table></div>
+        </details>
+        <p class="note">每一張紙都要等光電觸發才拍，拍照位置都從光電上升沿起算，後角＝光電量到的糊面最尾端。糊面長度由光電量：換版號後取連續 5 張一樣的當基準，之後哪一張差超過容許誤差（開槽有問題）就判 NG；還在學的時候照樣拍照，只是先不判長短。車速補償時間先用 2.6，現場慢車、快車各拍一次再調。改完先按「儲存設定」，再按「寫入 PLC」。</p>
+      </div>
+      <div class="card" id="cardLsg" data-perm="aoi.timing">
+        <div class="bar"><h2>線速度校正（寫入 PLC）</h2><span class="muted small" id="lgLast"></span><span class="spacer"></span><button class="btn plain small" id="btnLgRead" type="button">從 PLC 讀取</button><button class="btn pri small" id="btnLgWrite" type="button">寫入 PLC</button></div>
+        <div class="fields">
+          <label>校正係數<input class="in mono" id="lgVal" inputmode="decimal" style="width:110px"></label>
+          <label>PLC 目前係數<span class="static mono" id="lgPlc">-</span></label>
+          <label>目前線速度（m/min）<span class="static mono" id="lgSpeed">-</span></label>
+        </div>
+        <div class="fields">
+          <label>軟元件<input class="in up" data-k="lsgain.dev" data-dev="wordw" style="width:90px"></label>
+          <label>格式<select class="in fitw" data-k="lsgain.type" data-types="word"></select></label>
+          <label>小數位數<input class="in" data-k="lsgain.dec" data-int style="width:60px"></label>
+          <label>下限<input class="in" data-k="lsgain.min" data-num style="width:90px"></label>
+          <label>上限<input class="in" data-k="lsgain.max" data-num style="width:90px"></label>
+        </div>
+        <p class="note">線速度 ＝ PLC 量到的線速度 × 校正係數。新係數 ＝ 舊係數 × 轉速表量到的線速度 ÷ 畫面的線速度；不用校正就填 1。輸入係數後直接按「寫入 PLC」。軟元件、格式、上下限改了要先按「儲存設定」。超出上下限不會寫入。</p>
+      </div>
+      <div class="card" data-perm="aoi.dev" data-mode="link">
+        <h2>路上幾張紙（AOI 到計數光電）</h2>
+        <div class="fields">
+          <label>AOI 到計數光電距離（mm）<input class="in" data-k="road.distance" data-num style="width:100px"></label>
+          <label>紙間隙（mm，固定）<input class="in" data-k="road.gap" data-num style="width:90px"></label>
+          <label>紙幅從哪裡來<select class="in fitw" data-k="road.paper_src"><option value="version">跟著版號（訂單管理裡設）</option><option value="plc">讀 PLC</option></select></label>
+          <label id="roadDevBox">紙幅軟元件<input class="in up" data-k="road.paper_dev" data-dev="word" style="width:100px"></label>
+          <label>目前紙幅（mm）<span class="static mono" id="roadPaper">-</span></label>
+        </div>
+        <div class="tmcalc" id="roadCalc"></div>
+        <p class="note">給「剔除與警報」把 NG 對到第幾捆第幾張用。距離和紙間隙是固定的，只設一次；換版號紙幅變了自動重算。版號沒設紙幅時，用 AOI 量到的紙距。AOI 光電量到的紙距跟算出來的差超過 5% 會在事件紀錄提醒，方便發現紙幅設錯。</p>
+      </div>
+      <div class="card" data-perm="aoi.tools">
+        <div class="bar"><h2>位置 → 看哪幾個工具</h2><span class="spacer"></span><label class="switch"><input type="checkbox" id="toolsOn"><i></i><em></em></label></div>
+        <p class="note">IV4 每拍一張，程式裡所有工具都會判斷，所以前角照片的糊面、後角工具也會 NG（就是「一次三個 alarm」）。打開後：用同一張紙的拍照順序判斷這張是哪個位置，只看那個位置勾選的工具，其他工具的 NG 不算。升級時不自動轉換，預設關閉、全部不勾，請自己勾。IV4 要開「自動傳送」而且送出各工具的判定，才分得出是哪個工具 NG；沒送的話照整張 OK／NG。</p>
+        <div class="scrollbox both"><table class="t"><thead id="toolsHead"></thead><tbody id="toolsBody"></tbody></table></div>
+        <div class="row"><button class="btn plain small" id="btnToolsRead" type="button">從 IV4 讀取工具清單</button><span class="muted small" id="toolsInfo"></span></div>
+      </div>
+      <div class="card" data-perm="aoi.dev">
+        <h2>IV4 自動傳送與 FTP</h2>
+        <p class="note">判定結果接收方式、FTP 只傳 NG 搬到「設定｜連線 › AOI 連線」。</p>
+      </div>
+      <div class="card" data-perm="aoi.dev" data-feat="reject">
+        <h2>剔除與警報：的軟元件</h2>
+        <h3 class="sh" data-mode="link">捆數與張數（只讀糊箱機，不寫；空白＝不讀）</h3>
+        <div class="fields" data-mode="link">
+          <label>每捆張數設定<input class="in up" data-k="reject_dev.size_dev" data-dev="word" data-blank="1" style="width:100px"></label>
+          <label>目前捆內張數<input class="in up" data-k="reject_dev.in_dev" data-dev="word" data-blank="1" style="width:100px"></label>
+          <label>總捆數<input class="in up" data-k="reject_dev.total_dev" data-dev="word" data-blank="1" style="width:100px"></label>
+          <label>強制排出信號（可空白）<input class="in up" data-k="reject_dev.eject_dev" data-dev="bit" data-blank="1" style="width:100px"></label>
+          <label>格式<select class="in fitw" data-k="reject_dev.dev_type"><option value="uint16">16位元無號整數</option><option value="int16">16位元整數</option><option value="uint32">32位元無號整數</option><option value="int32">32位元整數</option></select></label>
+        </div>
+        <h3 class="sh">寫出去的信號（留空＝不寫）</h3>
+        <div class="fields">
+          <label data-mode="link">剔除這一捆<input class="in up" data-k="reject_dev.out_reject" data-dev="bitw" data-blank="1" style="width:90px"></label>
+          <label>警報輸出<input class="in up" data-k="reject_dev.out_alarm" data-dev="bitw" data-blank="1" style="width:90px"></label>
+          <label>停機要求<input class="in up" data-k="reject_dev.out_stop" data-dev="bitw" data-blank="1" style="width:90px"></label>
+          <label data-mode="link">剔除脈衝（秒）<input class="in" data-k="reject_dev.pulse_s" data-num style="width:80px"></label>
+        </div>
+        <p class="note" data-mode="link">目前張數變小（滿捆或強制排出）＝這捆結束，之後算下一捆；總捆數變小（歸零）＝不管誤按、換單或換班，上一批存檔另開新批。剔除脈衝：寫入 ON 後多久變回 OFF。</p>
+      </div>
+    </section>
+
+    <!-- 設定｜機台異常 -->
+    <section id="pg-set-alarm" class="tab settings" hidden>
+      <div class="card" data-perm="alarm.list">
+        <div class="bar"><h2>異常來源</h2><span class="spacer"></span><button class="btn pri small" id="btnSrcAdd" type="button">＋新增來源</button></div>
+        <div class="scrollbox both"><table class="t"><thead><tr><th>使用</th><th>PLC・起始軟元件</th><th>讀取方式</th><th>點數</th><th class="l">說明</th><th>操作</th></tr></thead><tbody id="srcBody"></tbody></table></div>
+        <p class="note">「位元區塊」：從起始軟元件連續讀 N 點，哪一點 ON 就是哪個異常（例：M2000～M2255）。「異常碼（字）」：PLC 把目前的異常碼放在一個字裡，0＝沒有異常。一次整塊讀，對 PLC 掃描時間影響很小。</p>
+      </div>
+      <div class="card" data-perm="alarm.list">
+        <div class="bar"><h2>異常清單</h2><span class="muted small" id="alCount"></span><span class="spacer"></span>
+          <select class="in fitw" id="alPlcF" aria-label="機台"></select>
+          <input class="in" id="alQ" placeholder="搜尋" style="width:120px">
+          <button class="btn plain small" id="btnAlAdd" type="button">＋新增</button>
+          <button class="btn plain small" id="btnAlImport" type="button">匯入 CSV／Excel</button><input type="file" id="alFile" accept=".csv,.xlsx" hidden>
+          <a class="btn plain small" href="/api/alarm_list/csv" id="btnAlExport">匯出 CSV</a></div>
+        <div class="scrollbox both" style="max-height:420px"><table class="t"><thead><tr><th style="width:44px">#</th><th>機台</th><th>軟元件／碼</th><th>代碼</th><th class="l">異常內容</th><th class="l">處理方式</th><th>等級</th><th>停機原因</th><th style="width:130px">操作</th></tr></thead><tbody id="alBody"></tbody></table></div>
+        <div class="row editrow" id="alEdit" hidden><b id="alEditT">新增異常</b>
+          <label class="inline">機台<select class="in fitw" id="aePlc"></select></label>
+          <label class="inline">軟元件或碼<input class="in mono up" id="aeKey" style="width:90px"></label>
+          <label class="inline">代碼<input class="in mono" id="aeCode" style="width:80px"></label>
+          <label class="inline">內容<input class="in" id="aeText" style="width:180px"></label>
+          <label class="inline">處理<input class="in" id="aeAct" style="width:160px"></label>
+          <label class="inline">等級<select class="in fitw" id="aeLvl"><option>停機</option><option>警告</option></select></label>
+          <label class="inline">停機原因<select class="in fitw" id="aeReason"></select></label>
+          <button class="btn pri small" id="aeSave" type="button">確定</button><button class="btn plain small" id="aeCancel" type="button">取消</button></div>
+        <p class="note">異常很多時建議用 CSV／Excel 一次匯入（欄位：機台、軟元件或碼、代碼、異常內容、處理方式、等級、停機原因），可以先匯出一份當範本。表格只顯示，按「編輯」才能改。沒在清單裡的點 ON 了，一樣會記錄，內容顯示「未定義（M2xxx）」。停機原因從「設定｜公共 › 停機紀錄」的清單選。改完按「儲存設定」。</p>
+      </div>
+      <div class="card" data-perm="alarm.reset">
+        <h2>異常復歸：按一下同時點動（最多 3 個）</h2>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:40px">#</th><th>使用</th><th class="l">名稱</th><th>PLC・軟元件</th><th>點動時間（ms）</th></tr></thead><tbody id="rstBody"></tbody></table></div>
+        <p class="note">預設只復歸 AOI 自己的異常（第 1 列）。要一起復歸印刷機或糊箱機，就把第 2、3 列改成「使用」：印刷機（力士樂）寫到 AOI 的 M110，由人機轉傳過去；糊箱機直接寫它開放給本軟體的點位。點動：寫 ON，經過點動時間後軟體自動寫回 OFF。哪一個寫入失敗，事件紀錄會寫一筆，其他照樣執行。</p>
+      </div>
+    </section>
+
+    <!-- 設定｜權限 -->
+    <section id="pg-set-perm" class="tab settings" hidden>
+      <div class="card" id="cardOemUnlock">
+        <h2>解鎖廠商沒開放的項目</h2>
+        <div class="fields" id="unlUseBox">
+          <label>解鎖密碼（向廠商索取）<span class="row"><input class="in pwin" type="password" id="unlCode" autocomplete="off" style="width:160px"></span></label>
+          <button class="btn pri" id="btnUnlUse" type="button">解鎖</button>
+        </div>
+        <div class="fields" id="unlOnBox" hidden>
+          <label>狀態<span class="static st-ok" id="unlState"></span></label>
+          <button class="btn plain" id="btnUnlEnd" type="button">結束解鎖</button>
+        </div>
+        <p class="note">解鎖期間，機械廠可以在下面的權限表打開廠商鎖住的項目、調整機械廠和客戶各層級的權限。到期、廠商作廢或按「結束解鎖」後就恢復原狀，但解鎖期間存下的設定會保留。解鎖和結束都會寫進事件紀錄。</p>
+      </div>
+      <div class="card" id="cardAcc">
+        <h2>帳號管理</h2>
+        <p class="note" id="accNote"></p>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:16%">層級</th><th style="width:24%">帳號</th><th style="width:28%">密碼</th><th style="width:16%">可以改自己的密碼</th><th>使用</th></tr></thead><tbody id="accBody"></tbody></table></div>
+      </div>
+      <div class="card" id="cardAuto">
+        <h2>自動登出</h2>
+        <div class="fields">
+          <label>使用<span class="switch"><input type="checkbox" id="alOn"><i></i><em></em></span></label>
+          <label>沒操作幾分鐘後登出（1～120 分鐘）<span class="row"><input class="in" id="alMin" inputmode="numeric" style="width:80px">分鐘</span></label>
+        </div>
+        <p class="note">時間內沒有按任何按鈕或輸入，就自動登出，回到未登入狀態，只能做基本操作。工業電腦、手機、人機各自計時。只有廠商、機械廠、主管能改這裡。</p>
+      </div>
+      <div class="card" id="cardBtn">
+        <h2>按鈕密碼保護</h2>
+        <p class="note">主畫面的按鈕要不要先輸入帳號密碼；要的話，至少要哪一層級。每間工廠可以不一樣，例如要讓操作員自己切換版號，就把「至少要」改成操作員，或改成「不用」。誰能改這張表，由權限表的「按鈕密碼保護」那一列決定（預設主管可以改）。</p>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:34%" class="l">按鈕</th><th style="width:22%">保護</th><th>至少要</th></tr></thead><tbody id="btnBody"></tbody></table></div>
+      </div>
+      <div class="card" id="cardPerm">
+        <h2>權限</h2>
+        <p class="note" id="permNote"></p>
+        <div class="scrollbox both permbox"><table class="t"><thead id="permHead"></thead><tbody id="permBody"></tbody></table></div>
+      </div>
+      <div class="card feat-card">
+        <div class="bar"><h2>功能使用</h2></div>
+        <p class="note feat-note"></p>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:34%" class="l">功能</th><th style="width:22%">使用</th><th class="l">說明</th></tr></thead><tbody class="feat-body"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 設定｜廠商設定（只有廠商、臨時帳號看得到） -->
+    <section id="pg-set-vendor" class="tab settings" hidden>
+      <div class="card">
+        <h2>權限帳戶</h2>
+        <p class="note">用 ▲▼ 排序，第 1 個權限最高。</p>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:7%">排序</th><th style="width:9%">調整</th><th style="width:15%">層級名稱</th><th style="width:16%">帳號</th><th style="width:20%">密碼</th><th style="width:11%">可以改自己的密碼</th><th style="width:9%">使用</th><th class="l">說明</th></tr></thead><tbody id="vAccBody"></tbody></table></div>
+        <p class="note">登入時輸入帳號和密碼。層級往下遞減：廠商 → 機械廠 → 主管 → 管理員 → 操作員。廠商可以設定全部；機械廠在廠商開放的範圍內，可以設定主管以下的帳號和權限；主管可以設定管理員、操作員的帳號和密碼；每個人都能改自己的密碼。帳號不能重複。</p>
+      </div>
+      <div class="card">
+        <div class="bar"><h2>機械廠帳號</h2><span class="spacer"></span><label class="switch"><input type="checkbox" id="oemOn"><i></i><em></em></label></div>
+        <div class="fields">
+          <label>機械廠名稱<input class="in" id="oemName" maxlength="20" style="width:180px" placeholder="（機械廠名稱）"></label>
+          <label>帳號<input class="in" id="oemUser" style="width:120px"></label>
+          <label>密碼（廠商設定，沒有預設值）<span class="row"><input class="in" type="password" id="oemPw" autocomplete="new-password" placeholder="新密碼" style="width:130px"><input class="in" type="password" id="oemPw2" autocomplete="new-password" placeholder="確認新密碼" style="width:130px"></span></label>
+          <label>目前<span class="static" id="oemPwState">-</span></label>
+        </div>
+        <div class="scrollbox both"><table class="t"><thead><tr><th class="l">機械廠可以做的事</th><th style="width:22%">允許</th></tr></thead><tbody id="oemAllowBody"></tbody></table></div>
+        <p class="note">機械廠預設和廠商一樣，可以改的範圍由廠商在這裡和權限表的「機械廠」欄決定。廠商沒開放的項目，機械廠看不到也打不開。這一頁（廠商設定）機械廠看不到。恢復出廠時，機械廠的密碼和權限範圍不會被恢復。密碼欄空白表示不改；按「儲存設定」後生效。</p>
+      </div>
+      <div class="card">
+        <h2>權限表</h2>
+        <p class="note">「廠商開放」鎖住的項目，機械廠和客戶都看不到；「機械廠」欄是機械廠最多能做到的程度；下一層不能高過上一層。</p>
+        <div class="scrollbox both permbox"><table class="t"><thead id="vPermHead"></thead><tbody id="vPermBody"></tbody></table></div>
+      </div>
+      <div class="card" id="cardTemp">
+        <div class="bar"><h2>臨時帳號</h2><span class="muted small">給信任的人暫時修改廠商設定用</span><span class="spacer"></span><button class="btn pri" id="btnTempAdd" type="button">＋ 新增臨時帳號</button></div>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:16%">帳號</th><th style="width:16%">密碼</th><th style="width:14%">有效時間</th><th style="width:18%">到期</th><th style="width:22%">狀態</th><th>操作</th></tr></thead><tbody id="tmpBody"></tbody></table></div>
+        <p class="note">帳號和密碼都由廠商自己設定，密碼也可以按「自動產生」。可以同時有好幾組，各自計時：從按「新增」時開始算，到期就失效，已登入的人會被強制登出。用臨時帳號登入可以做廠商能做的事，但不能改廠商帳號密碼，也不能新增臨時帳號。帳號不能和其他帳號重複。新增、登入、作廢都會寫進事件紀錄。</p>
+      </div>
+      <div class="card" id="cardUnlock">
+        <div class="bar"><h2>機械廠解鎖密碼</h2><span class="muted small">給機械廠暫時改沒開放的項目</span><span class="spacer"></span><button class="btn pri" id="btnUnlAdd" type="button">＋ 新增解鎖密碼</button></div>
+        <div class="scrollbox both"><table class="t"><thead><tr><th style="width:20%">解鎖密碼</th><th style="width:14%">有效時間</th><th style="width:20%">到期</th><th style="width:26%">狀態</th><th>操作</th></tr></thead><tbody id="unlBody"></tbody></table></div>
+        <p class="note">機械廠用自己的帳號登入，在「權限」頁輸入這組密碼，就能在有效時間內打開廠商鎖住的項目、調整權限表；事件紀錄記的是機械廠。和臨時帳號不同：臨時帳號是另一個登入帳號，可以做廠商能做的事（帳號名稱、機械廠密碼、臨時帳號除外）。只有廠商能新增或作廢解鎖密碼。</p>
+      </div>
+      <div class="card" id="cardVendorPw">
+        <h2>廠商帳號密碼</h2>
+        <div class="fields">
+          <label>廠商帳號<span class="static mono" id="vendorUser">-</span></label>
+          <label>目前密碼<input class="in" type="password" id="vPwOld" autocomplete="current-password" style="width:150px"></label>
+          <label>新密碼<input class="in" type="password" id="vPwNew" autocomplete="new-password" style="width:150px"></label>
+          <label>確認新密碼<input class="in" type="password" id="vPwNew2" autocomplete="new-password" style="width:150px"></label>
+          <button class="btn pri" id="btnVendorPw" type="button">變更</button>
+        </div>
+        <p class="note">廠商密碼沒有忘記密碼的救援方式，請妥善保管。</p>
+      </div>
+    </section>
+
+    <!-- 設定｜訂單管理 -->
+    <section id="pg-set-notify" class="tab settings" data-perm="feat.notify" hidden>
+      <div class="card">
+        <div class="bar"><h2>發送管道</h2><span class="spacer"></span><label class="inline"><input type="checkbox" data-k="notify.enabled"> 使用通知</label></div>
+        <h3 class="sh">LINE（Messaging API）</h3>
+        <div class="fields">
+          <label>Channel access token<input class="in" type="password" data-k="notify.line_token" autocomplete="off" style="width:320px"></label>
+          <label>群組 ID／使用者 ID<input class="in" data-k="notify.line_to" style="width:240px"></label>
+          <button class="btn plain small" data-ntest="line" type="button">發送測試訊息</button><span class="muted small" id="nLineCnt"></span>
+        </div>
+        <h3 class="sh">Telegram</h3>
+        <div class="fields">
+          <label>Bot token<input class="in" type="password" data-k="notify.tg_token" autocomplete="off" style="width:320px"></label>
+          <label>Chat ID<input class="in" data-k="notify.tg_chat" style="width:200px"></label>
+          <button class="btn plain small" data-ntest="tg" type="button">發送測試訊息</button><span class="muted small" id="nTgCnt"></span>
+        </div>
+        <div class="fields">
+          <label>每小時最多發幾則<input class="in" data-k="notify.hour_cap" data-int style="width:80px"></label>
+          <label class="inline"><input type="checkbox" id="nqOn"> 安靜時段（不發，只記錄）</label>
+          <label>從<input class="in" id="nqFrom" style="width:80px"></label><label>到<input class="in" id="nqTo" style="width:80px"></label>
+          <label class="inline"><input type="checkbox" id="nqConn"> 安靜時段仍發送 PLC／AOI 斷線</label>
+        </div>
+        <p class="note">測試訊息用目前畫面上的設定，要先按「儲存設定」。token 存好後畫面只顯示 ********，要換才重打。</p>
+      </div>
+      <div class="card">
+        <h2>通知條件</h2>
+        <p class="note">「冷卻時間」＝同一件事發過一次後，多久內不重複發，避免洗版和用完 LINE 免費則數。</p>
+        <div class="scrollbox both" style="max-height:420px"><table class="t"><thead><tr><th class="l">事件</th><th>啟用</th><th>條件</th><th>LINE</th><th>TG</th><th>冷卻（分鐘）</th></tr></thead><tbody id="nCondBody"></tbody></table></div>
+        <h3 class="sh">最近的通知</h3>
+        <div class="scrollbox both" style="max-height:160px"><table class="t"><thead><tr><th>時間</th><th class="l">內容</th><th>結果</th></tr></thead><tbody id="nLogBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="pg-set-fac" class="tab settings" hidden>
+      <div class="card" data-perm="fac.clear">
+        <h2>清除紀錄資料</h2>
+        <p class="note">場內測試完、出貨到客戶前，或客戶想重新記錄時使用。設定值不會被清除。</p>
+        <div class="fields">
+          <button class="btn danger" id="facClearRec" type="button">清除全部即時數據紀錄</button>
+          <button class="btn danger" id="facClearAoi" type="button">清除全部 AOI 紀錄</button>
+        </div>
+        <p class="note">即時數據：記錄檔、速度曲線、事件紀錄。AOI：照片資料夾、NG 分析、數量統計（本批與總計）。檔案會直接刪除，不放資源回收筒。按下後跳確認視窗，要輸入「清除」兩字才會執行。採集中、檢查中不能清除。</p>
+      </div>
+      <div class="card">
+        <h2>出廠值</h2>
+        <div class="fields"><label>目前的出廠值<span class="static" id="facInfo">-</span></label></div>
+        <div class="fields">
+          <button class="btn plain" id="facSave" type="button" data-perm-btn="fac.save">把目前設定存成出廠值</button>
+          <button class="btn danger" id="facRestore" type="button" data-perm-btn="fac.clear">恢復出廠值</button>
+        </div>
+        <p class="note">恢復出廠值會把設定和帳號權限換成出廠值（沒有存過就用程式預設值），所有人會被登出；廠商帳號、臨時帳號、客戶和版號清單不受影響。要輸入「恢復」兩個字才會執行。</p>
+      </div>
+      <div class="card" data-perm="fac.backup" id="cardSetBk">
+        <div class="bar"><h2>匯出／匯入設定</h2><span class="spacer"></span>
+          <input class="in" id="sbNote" maxlength="60" placeholder="備註（可不填）" style="width:200px">
+          <button class="btn pri" id="btnSbExport" type="button" data-perm-btn="fac.backup">匯出目前設定</button></div>
+        <div class="scrollbox both" style="max-height:240px"><table class="t"><thead><tr><th class="l">匯出時間</th><th>程式版本</th><th class="l">備註</th><th style="width:130px">操作</th></tr></thead><tbody id="sbBody"><tr><td colspan="4" class="muted">-</td></tr></tbody></table></div>
+        <p class="note" id="sbFolder"></p>
+        <p class="note">內容：所有設定（連線、即時數據、AOI…）、帳號權限、客戶和版號（含配方）、出廠值。檔名會帶程式版本和時間。匯入前會先自動匯出一份目前的設定，再全部換掉，所有人會被登出；廠商帳號、臨時帳號、紀錄和照片不受影響。換電腦時，把檔案複製到新電腦程式資料夾裡的「設定備份」資料夾，再回這頁匯入。檔案裡有帳號密碼資料，請妥善保管。採集中不能匯入。</p>
+      </div>
+    </section>
+
+    <section id="pg-set-order" class="tab settings" data-perm="order.cust" hidden>
+      <div class="card ordnow">
+        <div class="bar"><h2>目前選用</h2><span id="ordNow"></span><span class="muted small">（也可以在畫面最上方直接切換：客戶 → 廠 → 版號，三個選單都可以打字搜尋）</span><span class="spacer"></span><span class="muted small">切換後下一個新檔案才套用；記錄中的檔案不會改名。採集中不能切換。</span></div>
+      </div>
+      <div class="ordgrid3">
+        <div class="card">
+          <div class="bar"><h2>① 客戶</h2><span class="muted small" id="ordCnt-customer"></span><span class="spacer"></span><input class="in" data-ofind="customer" placeholder="搜尋客戶" aria-label="搜尋客戶" style="width:120px"><button class="btn pri small" data-oadd="customer" type="button">＋新增客戶</button></div>
+          <div class="scrollbox both ordbox"><table class="t"><thead><tr><th class="l">客戶名稱</th><th style="width:50px">廠數</th><th style="width:64px">版號數</th><th class="l">備註</th><th style="width:118px">操作</th></tr></thead><tbody id="ordBody-customer"></tbody></table></div>
+          <div class="row editrow" id="ordEdit-customer" hidden><b id="ordEditT-customer">修改客戶</b><label class="inline">名稱<input class="in" id="ordName-customer" maxlength="40" style="width:130px"></label><label class="inline">備註<input class="in" id="ordNote-customer" maxlength="100" style="width:130px"></label><button class="btn pri small" data-osave="customer" type="button">儲存</button><button class="btn plain small" data-ocancel="customer" type="button">取消</button></div>
+          <p class="note">點一列 → 中間只列這個客戶有設定的廠。刪除客戶會連同他的廠和版號一起刪（先跳確認）。</p>
+        </div>
+        <div class="card">
+          <div class="bar"><h2 id="ordFacTitle">② 廠</h2><span class="muted small" id="ordCnt-factory"></span><span class="spacer"></span><button class="btn pri small" data-oadd="factory" type="button">＋新增廠</button></div>
+          <div class="scrollbox both ordbox"><table class="t"><thead><tr><th class="l">廠名</th><th style="width:64px">版號數</th><th style="width:96px">最近存入</th><th style="width:118px">操作</th></tr></thead><tbody id="ordBody-factory"></tbody></table></div>
+          <div class="row editrow" id="ordEdit-factory" hidden><b id="ordEditT-factory">修改廠</b><label class="inline">廠名<input class="in" id="ordName-factory" maxlength="40" style="width:130px"></label><button class="btn pri small" data-osave="factory" type="button">儲存</button><button class="btn plain small" data-ocancel="factory" type="button">取消</button></div>
+          <p class="note">只列左邊選中客戶的廠。點一列 → 右邊列出這個廠的版號。</p>
+        </div>
+        <div class="card">
+          <div class="bar"><h2 id="ordVerTitle">③ 版號</h2><span class="muted small" id="ordCnt-version"></span><span class="spacer"></span><input class="in" data-ofind="version" placeholder="搜尋版號、備註" aria-label="搜尋版號" style="width:130px"><button class="btn pri small" data-oadd="version" type="button">＋新增版號</button></div>
+          <div class="row"><span class="seg" id="verSort"><button type="button" data-s="new" class="on">存入時間（新→舊）</button><button type="button" data-s="old">存入時間（舊→新）</button><button type="button" data-s="az">版號 A→Z</button></span></div>
+          <div class="scrollbox both ordbox" id="ordVerBox"><table class="t"><thead><tr><th class="l">版號</th><th class="l">備註</th><th style="width:80px">紙幅（mm）</th><th style="width:130px">存入時間</th><th style="width:44px">配方</th><th style="width:170px">操作</th></tr></thead><tbody id="ordBody-version"></tbody></table></div>
+          <div class="row editrow" id="ordEdit-version" hidden><b id="ordEditT-version">修改版號</b><label class="inline">版號<input class="in mono" id="ordName-version" maxlength="40" style="width:120px"></label><label class="inline">備註<input class="in" id="ordNote-version" maxlength="100" style="width:130px"></label><label class="inline">紙幅 mm<input class="in mono" id="ordPaper-version" inputmode="decimal" style="width:80px"></label><button class="btn pri small" data-osave="version" type="button">儲存</button><button class="btn plain small" data-ocancel="version" type="button">取消</button></div>
+          <p class="note">紙幅（送紙方向）給「路上幾張紙」計算用，不知道可以空白。同一個廠的版號不能重複（大小寫視為相同）；不同廠可以一樣。往下捲會自動載入更多。</p>
+        </div>
+      </div>
+      <div class="card reccard" id="recCard" data-perm="order.recipe">
+        <div class="bar"><h2 id="recTitle">配方</h2><span id="recMeta" class="muted small"></span><span class="spacer"></span>
+          <button class="btn plain admin-edit" id="btnRecRead" type="button">從 IV4 讀取目前設定</button>
+          <button class="btn plain admin-edit" id="btnRecCopy" type="button">從其他版號複製</button>
+          <button class="btn bad admin-edit" id="btnRecDel" type="button">刪除配方</button>
+          <button class="btn pri admin-edit" id="btnRecSave" type="button">儲存配方</button></div>
+        <p class="note" id="recHint">在版號清單按「配方」選一個版號。配方跟「客戶＋廠＋版號」綁在一起，之後選這個版號時會先列出要改的項目，確認後才寫入 IV4、PLC 和軟體。空白的欄位代表「不改」。</p>
+        <div id="recBody" hidden>
+          <div class="row"><label class="inline">IV4 程式<input class="in mono admin-edit" id="recProg" type="number" min="0" max="127" placeholder="不改" style="width:80px"></label>
+            <span class="muted small" id="recProgName"></span>
+            <label class="inline">設定車速<input class="in mono admin-edit" id="recSpeed" type="number" min="0" placeholder="不改" style="width:100px"></label>
+            <label class="inline"><input type="checkbox" id="recRjOn" class="admin-edit">一起切換剔除與警報設定</label><span class="muted small" id="recRjText"></span></div>
+          <div class="recgrid">
+            <div><div class="bar"><b>判定界定值</b><span class="spacer"></span><button class="btn plain small admin-edit" id="btnRecTool" type="button">＋加一列</button></div>
+              <div class="scrollbox both" style="max-height:260px"><table class="t"><thead><tr><th style="width:80px">工具</th><th>下限</th><th>上限</th><th style="width:60px"></th></tr></thead><tbody id="recTools"></tbody></table></div></div>
+            <div><div class="bar"><b>OCR 基準文字</b><span class="spacer"></span><button class="btn plain small admin-edit" id="btnRecOcr" type="button">＋加一列</button></div>
+              <div class="scrollbox both" style="max-height:260px"><table class="t"><thead><tr><th style="width:80px">工具</th><th class="l">基準文字（最多 32 字，不能有逗號）</th><th style="width:60px"></th></tr></thead><tbody id="recOcr"></tbody></table></div></div>
+            <div id="recTimingBox"><div class="bar"><b>拍照時機（寫入 PLC）</b></div>
+              <div class="scrollbox both" style="max-height:260px"><table class="t"><thead><tr><th class="l">項目</th><th style="width:130px">配方</th></tr></thead><tbody id="recTiming"></tbody></table></div></div>
+          </div>
+          <p class="note">「從 IV4 讀取」會讀 IV4 目前程式的程式編號、各工具界定值和 OCR 基準文字，加上軟體這邊的設定車速、剔除與警報、拍照時機，讀完先放在畫面上，要按「儲存配方」才會存。基準圖像和工具位置讀不出來，不在配方裡。拍照時機只有在「設定｜AOI → 拍照時機」打開「放進配方」才會出現。</p>
+        </div>
+      </div>
+      <div class="card" id="photoNameCard" data-perm="order.recipe">
+        <div class="bar"><h2 id="pnTitle">照片資料夾檔名</h2><span class="spacer"></span><button class="btn pri admin-edit" id="btnPnSave" type="button">儲存</button></div>
+        <div class="row"><label class="inline"><input type="radio" name="pnMode" value="default" id="pnDef" class="admin-edit">預設（客戶_廠_版號_日期_時間）</label>
+          <label class="inline"><input type="radio" name="pnMode" value="custom" id="pnCus" class="admin-edit">自訂開頭</label><input class="in admin-edit" id="pnPrefix" maxlength="40" style="width:180px" placeholder="例如 A廠一號線"></div>
+        <p class="note" id="pnEx"></p>
+        <p class="note">綁在選中的「客戶＋廠」，同一個廠的所有版號共用，不在配方裡。選預設時，如果 AOI 設定頁的「資料夾名稱」有填，會加在版號後面。IV4 自己的 FTP 檔名只能用英文和數字，所以檔名是照片傳到電腦後由這個軟體取的，可以用中文。</p>
+      </div>
+      <p class="note">新增、修改、刪除馬上生效（不用按「儲存設定」）。改名或刪除只影響之後的新檔案，已存的檔名不會變。這份清單永遠不會被清除或恢復出廠。目前選用中的客戶、廠、版號不能刪除。</p>
+    </section>
+
+    <div class="setfoot" id="setFoot" hidden>
+      <div id="saveMsg" class="msg" hidden></div>
+      <div class="row footer">
+        <button class="btn pri huge" id="btnSave" type="button">儲存設定</button>
+        <button class="btn plain" id="btnDiscard" type="button">放棄修改</button>
+        <span class="muted small" id="cfgPath"></span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 對話框 -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+    <div class="row end" id="modalBtns"></div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="plcPop" class="popcard" hidden><div class="bar"><h2>機台連線狀態</h2><span class="spacer"></span><button class="btn plain small" id="plcPopX" type="button">關閉</button></div>
+  <div class="scrollbox both"><table class="t"><thead><tr><th class="l">PLC</th><th>狀態</th><th>下次重試</th><th>讀取時間</th></tr></thead><tbody id="plcPopBody"></tbody></table></div>
+  <div class="row"><button class="btn pri small ops-only" id="plcRetry" type="button">立即重試</button><span class="muted small">斷線時自動重試，間隔 5→10→30→60 秒；事件紀錄只寫一筆。PLC 清單在「設定 › 連線」。</span></div></div>
+<div id="cbPop" class="cbpop" hidden><div class="cbhead"><input class="in" id="cbQ" placeholder="打字搜尋" autocomplete="off"><select class="in" id="cbSort" hidden><option value="new">存入時間 新→舊</option><option value="old">存入時間 舊→新</option><option value="az">版號 A→Z</option></select></div><div class="cblist" id="cbList"></div><div class="cbfoot muted small" id="cbFoot"></div></div>
+<div id="ctx" class="ctx" role="menu" hidden>
+  <button type="button" role="menuitemcheckbox" data-act="fit"><span class="chk" id="ctxFit"></span>自適應畫面大小</button>
+  <hr>
+  <button type="button" role="menuitem" data-act="in"><span class="chk"></span>放大<em>Ctrl +</em></button>
+  <button type="button" role="menuitem" data-act="out"><span class="chk"></span>縮小<em>Ctrl −</em></button>
+  <button type="button" role="menuitem" data-act="reset"><span class="chk"></span>原始大小（100%）<em>Ctrl 0</em></button>
+  <hr>
+  <button type="button" role="menuitem" data-act="reload"><span class="chk"></span>重新整理畫面<em>F5</em></button>
+  <div class="ctx-info" id="ctxInfo"></div>
+</div>
+<script src="/ui/app.js"></script>
+</body>
+</html>

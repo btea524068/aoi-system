@@ -1,0 +1,17 @@
+﻿名稱	資料類型	軟元件	註解
+EabCompMs	单精度实数	D408	車速補償時間 ms
+EabGlueMinOn	单精度实数	D410	光電最短ON長度 mm（比這短＝紙屑）
+EabGlueTol	单精度实数	D412	糊面長度容許誤差 mm
+EabTrgWidth	单精度实数	D414	觸發寬度 mm
+EabGlueSet	单精度实数	D416	糊面長度設定 mm（0＝不判長短）
+EabPitchLearn	单精度实数	D418	學到的紙距 mm（只看）
+EabLsGain	单精度实数	D420	線速度校正係數（1.0＝不校正）
+EabRecCnt	字[有符号]	D1100	已寫紀錄筆數（0～32767循環）
+EabTrgCnt	字[有符号]	D1101	累計拍照次數（0～32767循環）
+EabRecSpare	字[有符号]	D1102	保留（固定0）
+EabNoiseCnt	字[有符号]	D1103	紙屑次數
+EabLostCnt	字[有符号]	D1104	來不及拍的張數
+EabRecNo	字[有符号]	D1108	最新一筆：紙號
+EabRecTrg	字[有符号]	D1109	最新一筆：第一張照片的拍照序號
+EabRecShot	字[有符号]	D1110	最新一筆：拍幾張
+EabRecFlag	字[有符号]	D1111	最新一筆：旗標

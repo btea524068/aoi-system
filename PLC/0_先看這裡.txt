@@ -1,0 +1,23 @@
+﻿PLC 資料夾說明（v4.4.4，程式同 v4.4.2）　用模擬跑過，還沒上機。先備份原本的專案再改。
+======================================================================
+照 1 → 6 的順序做，一個檔對一個地方：
+
+檔案                           貼到 GX Works3 的哪裡
+1_全域標籤_Global_EAB.txt      全域標籤 Global_EAB，類別選 VAR_GLOBAL_RETAIN
+2_全域標籤_Global.txt          全域標籤 Global，類別選 VAR_GLOBAL，軟元件空白
+3_程式_BeltSeat.txt            程式 BeltSeat，整份換掉
+4_程式_AoiFilmingTrg.txt       程式 AoiFilmingTrg，整份換掉（要排在 BeltSeat 後面）
+5_程式_EncOrigin_中斷I5.txt    程式 EncOrigin，整份換掉
+6_程式_BeltNowSeat_FB.txt      FB BeltNowSeat，整份換掉（阿量改的：線速度乘 EabLsGain）
+
+不用改：Alarm
+要拿掉：CheckNg、LsSpeed 的 Save／Catch
+參數：X5 改成「中斷(上升沿+下降沿)」　應用篇 PDF 316
+注意：EabLsGain（D420）新標籤的值是 0，灌完要先寫 1.0，不然線速度一直是 0
+注意：別的地方不可以再寫 Y0（opAOICamraTrg）
+
+PLC程式模擬_plcsim.py 是電腦上測試用的，不用貼進 PLC。
+
+用到的指令（手冊 PDF 頁碼）
+  DHSCS 指令篇 1043、1044　DHSCR 指令篇 1046　最多同時 32 個 應用篇 289
+  DHCMOV 指令篇 1059、1060　RFS 指令篇 889　BMOV 指令篇 398　DI／EI 指令篇 432

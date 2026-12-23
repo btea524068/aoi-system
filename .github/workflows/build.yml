@@ -1,0 +1,42 @@
+name: Windows EXE
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env:
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      SHOTS: ${{ github.workspace }}\out\shots
+      DAQ4: ${{ github.workspace }}\程式碼\daq4
+      CHROME: C:\Program Files\Google\Chrome\Application\chrome.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: mkdir out\shots; pip install pyinstaller pywebview pyserial playwright pillow; Test-Path C:\Windows\Fonts\msjh*
+      - name: build
+        run: python build.py
+        working-directory: 程式碼/daq4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: 程式碼/daq4/dist/*.exe
+          compression-level: 0
+      - name: exe test
+        if: success() || failure()
+        run: python 測試/test_exe.py (Get-ChildItem 程式碼/daq4/dist/AOI*.exe).FullName out/shots 2>&1 | Tee-Object out/exe_test.txt; exit $LASTEXITCODE
+      - name: tests
+        if: success() || failure()
+        run: python 測試/run_ci.py out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result
+          path: out

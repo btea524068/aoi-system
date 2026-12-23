@@ -1,0 +1,69 @@
+﻿名稱	資料類型	軟元件	註解
+dCntMain	双字[有符号]		主程式讀的計數值
+dNextEdge	双字[有符号]		下一張先到時的紙邊位置
+dGlueLenNow	双字[有符号]		這張糊面長度
+dGlueLenMin	双字[有符号]		低於這個長度＝紙屑
+dLenCalc	双字[有符号]		算紙屑長度用
+dPitchNow	双字[有符号]		這次紙距
+dPitchMax	双字[有符号]		紙距學習上限
+dCamPos	双字[有符号]		光電到相機
+dStep	双字[有符号]		拍攝間距
+dTrgWidth	双字[有符号]		觸發寬度
+dGlueSet	双字[有符号]		糊面長度設定
+dGlueSetOld	双字[有符号]		上次的糊面長度設定
+dGlueTol	双字[有符号]		糊面長度容許誤差
+dGlueChg	双字[有符号]		糊面長度變化超過這個才換張數
+dComp	双字[有符号]		車速補償量
+dBackPos	双字[有符号]		後角位置
+dBackEnd	双字[有符号]		後角拍完的位置
+dGluePlan	双字[有符号]		下一張用的糊面長度
+dGlueCnt	双字[有符号]		這張糊面拍幾張
+dGlueCntNew	双字[有符号]		重新算的糊面張數
+dShotCnt	双字[有符号]		這張總共拍幾張
+dTrgCnt	双字[有符号]		累計拍照次數
+dTrgFirst	双字[有符号]		這張第一張照片的序號
+dSheetNo	双字[有符号]		紙號
+dFlag	双字[有符号]		旗標
+iNoiseRun	字[有符号]		連續紙屑次數
+bGlueOn	位		光電正在看糊面
+bGlueEnd	位		糊面結束
+bGlueNoise	位		剛剛那個是紙屑
+bNextWait	位		下一張先到，等這張後角拍完
+bBackOn	位		後角位置已知道
+bPitchOk	位		這次紙距可以拿來學習
+bShotRun	位		這張可以拍照
+bBackShot	位		後角可以拍
+bPosCalc	位		要重新算拍照位置
+bStartOld	位		上次的檢測啟動
+dFrontOn	双字[有符号]		前角ON位置
+dFrontOff	双字[有符号]		前角OFF位置
+dGlue1On	双字[有符号]		糊面1 ON位置
+dGlue1Off	双字[有符号]		糊面1 OFF位置
+dGlue2On	双字[有符号]		糊面2 ON位置
+dGlue2Off	双字[有符号]		糊面2 OFF位置
+dGlue3On	双字[有符号]		糊面3 ON位置
+dGlue3Off	双字[有符号]		糊面3 OFF位置
+dGlue4On	双字[有符号]		糊面4 ON位置
+dGlue4Off	双字[有符号]		糊面4 OFF位置
+dGlue5On	双字[有符号]		糊面5 ON位置
+dGlue5Off	双字[有符号]		糊面5 OFF位置
+dGlue6On	双字[有符号]		糊面6 ON位置
+dGlue6Off	双字[有符号]		糊面6 OFF位置
+dGlue7On	双字[有符号]		糊面7 ON位置
+dGlue7Off	双字[有符号]		糊面7 OFF位置
+dGlue8On	双字[有符号]		糊面8 ON位置
+dGlue8Off	双字[有符号]		糊面8 OFF位置
+dGlue9On	双字[有符号]		糊面9 ON位置
+dGlue9Off	双字[有符号]		糊面9 OFF位置
+dGlue10On	双字[有符号]		糊面10 ON位置
+dGlue10Off	双字[有符号]		糊面10 OFF位置
+dGlue11On	双字[有符号]		糊面11 ON位置
+dGlue11Off	双字[有符号]		糊面11 OFF位置
+dGlue12On	双字[有符号]		糊面12 ON位置
+dGlue12Off	双字[有符号]		糊面12 OFF位置
+dGlue13On	双字[有符号]		糊面13 ON位置
+dGlue13Off	双字[有符号]		糊面13 OFF位置
+dGlue14On	双字[有符号]		糊面14 ON位置
+dGlue14Off	双字[有符号]		糊面14 OFF位置
+dBackOn	双字[有符号]		後角ON位置
+dBackOff	双字[有符号]		後角OFF位置

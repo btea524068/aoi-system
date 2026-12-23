@@ -1,0 +1,55 @@
+﻿//程式名稱：EncOrigin（v4.4.0）
+//X5 中斷 I5（MAIN1），原本的整份刪掉換成這份
+
+//X5 一有變化就進來（上升沿＋下降沿）
+bEno := DHCMOV(TRUE, SD4500, K0, dCntNow);      //讀即時計數值
+bEno := RFS(TRUE, inPapperInSen, K1);           //讀X5現在是ON還是OFF
+
+//上升沿：糊面開始
+IF(mAOIStartBtn = TRUE
+    AND inPapperInSen = TRUE
+    AND bGlueOn = FALSE
+    AND (bWaitFirst = TRUE OR dCntNow > dMinPitchPulse)
+    )THEN
+    bGlueOn     := TRUE;
+    dPitchNow   := dCntNow;
+    bPitchOk    := NOT bWaitFirst;
+    bWaitFirst  := FALSE;
+    IF(bBackOn = TRUE AND dCntNow <= dBackEnd)THEN
+        dNextEdge   := dCntNow;         //上一張後角還沒拍，先記位置
+        bNextWait   := TRUE;
+    ELSE
+        bEno        := DHCMOV(TRUE, K0, K0, SD4500);    //立即歸零
+        dNextEdge   := 0;
+        bBackOn     := FALSE;
+        bNewSheet   := TRUE;
+    END_IF;
+
+//下降沿：糊面結束
+ELSIF(inPapperInSen = FALSE AND bGlueOn = TRUE)THEN
+    bGlueOn     := FALSE;
+    dGlueLenNow := dCntNow-dNextEdge;
+    IF(dGlueLenNow < dGlueLenMin)THEN   //太短＝紙屑，等下一個紙邊
+        bWaitFirst  := TRUE;
+        EabNoiseCnt := EabNoiseCnt+1;
+        iNoiseRun   := iNoiseRun+1;
+        IF(bNextWait = TRUE)THEN
+            bNextWait   := FALSE;
+            dNextEdge   := 0;
+        ELSIF(bNewSheet = TRUE)THEN
+            bNewSheet   := FALSE;
+        ELSE
+            bGlueNoise  := TRUE;
+        END_IF;
+    ELSIF(bNextWait = TRUE)THEN         //上一張後角還沒拍完就結束了，這張沒辦法拍
+        bNextWait   := FALSE;
+        dNextEdge   := 0;
+        bWaitFirst  := TRUE;
+        EabLostCnt  := EabLostCnt+1;
+    ELSE
+        dBackPos    := dCamPos+dGlueLenNow;
+        dBackEnd    := dBackPos+dTrgWidth+4;
+        bBackOn     := TRUE;
+        bGlueEnd    := TRUE;
+    END_IF;
+END_IF;

@@ -1,0 +1,98 @@
+﻿//程式名稱：AoiFilmingTrg（v4.4.0）
+//主程式，原本的整份刪掉換成這份。執行順序要在 BeltSeat 後面
+
+//每張紙開始時算一次拍照位置，拍到一半不會改
+bEno := DHCMOV(TRUE, SD4500, K0, dCntMain);
+IF(bPosCalc = TRUE)THEN
+    bPosCalc    := FALSE;
+    IF(bShotRun = FALSE                 //還沒開始拍
+        OR dCntMain < dCamPos-160       //離前角還有40mm以上
+        )THEN
+        //車速補償 = 車速(m/min)/60*補償時間(ms)，再換成計數
+        dComp       := REAL_TO_DINT(EabNowLs/60.0*EabCompMs*4.0);
+        dFrontOn    := dCamPos-dComp;
+        dGlue1On    := dFrontOn+dStep*1;
+        dGlue2On    := dFrontOn+dStep*2;
+        dGlue3On    := dFrontOn+dStep*3;
+        dGlue4On    := dFrontOn+dStep*4;
+        dGlue5On    := dFrontOn+dStep*5;
+        dGlue6On    := dFrontOn+dStep*6;
+        dGlue7On    := dFrontOn+dStep*7;
+        dGlue8On    := dFrontOn+dStep*8;
+        dGlue9On    := dFrontOn+dStep*9;
+        dGlue10On   := dFrontOn+dStep*10;
+        dGlue11On   := dFrontOn+dStep*11;
+        dGlue12On   := dFrontOn+dStep*12;
+        dGlue13On   := dFrontOn+dStep*13;
+        dGlue14On   := dFrontOn+dStep*14;
+        dFrontOff   := dFrontOn+dTrgWidth;
+        dGlue1Off   := dGlue1On+dTrgWidth;
+        dGlue2Off   := dGlue2On+dTrgWidth;
+        dGlue3Off   := dGlue3On+dTrgWidth;
+        dGlue4Off   := dGlue4On+dTrgWidth;
+        dGlue5Off   := dGlue5On+dTrgWidth;
+        dGlue6Off   := dGlue6On+dTrgWidth;
+        dGlue7Off   := dGlue7On+dTrgWidth;
+        dGlue8Off   := dGlue8On+dTrgWidth;
+        dGlue9Off   := dGlue9On+dTrgWidth;
+        dGlue10Off  := dGlue10On+dTrgWidth;
+        dGlue11Off  := dGlue11On+dTrgWidth;
+        dGlue12Off  := dGlue12On+dTrgWidth;
+        dGlue13Off  := dGlue13On+dTrgWidth;
+        dGlue14Off  := dGlue14On+dTrgWidth;
+    END_IF;
+END_IF;
+
+//後角位置＝光電到相機＋這張量到的糊面長度
+bBackShot   := bShotRun AND bBackOn;
+dBackOn     := dBackPos-dComp;
+dBackOff    := dBackOn+dTrgWidth;
+
+//前角
+bEno := DHSCS( bShotRun , dFrontOn , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun , dFrontOff , K1 , opAOICamraTrg );
+//糊面1
+bEno := DHSCS( bShotRun AND dGlueCnt >= 1 , dGlue1On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 1 , dGlue1Off , K1 , opAOICamraTrg );
+//糊面2
+bEno := DHSCS( bShotRun AND dGlueCnt >= 2 , dGlue2On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 2 , dGlue2Off , K1 , opAOICamraTrg );
+//糊面3
+bEno := DHSCS( bShotRun AND dGlueCnt >= 3 , dGlue3On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 3 , dGlue3Off , K1 , opAOICamraTrg );
+//糊面4
+bEno := DHSCS( bShotRun AND dGlueCnt >= 4 , dGlue4On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 4 , dGlue4Off , K1 , opAOICamraTrg );
+//糊面5
+bEno := DHSCS( bShotRun AND dGlueCnt >= 5 , dGlue5On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 5 , dGlue5Off , K1 , opAOICamraTrg );
+//糊面6
+bEno := DHSCS( bShotRun AND dGlueCnt >= 6 , dGlue6On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 6 , dGlue6Off , K1 , opAOICamraTrg );
+//糊面7
+bEno := DHSCS( bShotRun AND dGlueCnt >= 7 , dGlue7On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 7 , dGlue7Off , K1 , opAOICamraTrg );
+//糊面8
+bEno := DHSCS( bShotRun AND dGlueCnt >= 8 , dGlue8On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 8 , dGlue8Off , K1 , opAOICamraTrg );
+//糊面9
+bEno := DHSCS( bShotRun AND dGlueCnt >= 9 , dGlue9On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 9 , dGlue9Off , K1 , opAOICamraTrg );
+//糊面10
+bEno := DHSCS( bShotRun AND dGlueCnt >= 10 , dGlue10On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 10 , dGlue10Off , K1 , opAOICamraTrg );
+//糊面11
+bEno := DHSCS( bShotRun AND dGlueCnt >= 11 , dGlue11On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 11 , dGlue11Off , K1 , opAOICamraTrg );
+//糊面12
+bEno := DHSCS( bShotRun AND dGlueCnt >= 12 , dGlue12On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 12 , dGlue12Off , K1 , opAOICamraTrg );
+//糊面13
+bEno := DHSCS( bShotRun AND dGlueCnt >= 13 , dGlue13On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 13 , dGlue13Off , K1 , opAOICamraTrg );
+//糊面14
+bEno := DHSCS( bShotRun AND dGlueCnt >= 14 , dGlue14On , K1 , opAOICamraTrg );
+bEno := DHSCR( bShotRun AND dGlueCnt >= 14 , dGlue14Off , K1 , opAOICamraTrg );
+//後角
+bEno := DHSCS( bBackShot , dBackOn , K1 , opAOICamraTrg );
+bEno := DHSCR( bBackShot , dBackOff , K1 , opAOICamraTrg );
