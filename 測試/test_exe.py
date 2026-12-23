@@ -11,7 +11,7 @@ def shot(n):
     from PIL import ImageGrab
     try: ImageGrab.grab().save(os.path.join(SH, n))
     except Exception as e: print("  截圖失敗", e)
-env = dict(os.environ, SIM_ONLY="1", MODE="link")
+env = dict(os.environ, SIM_ONLY="1", MODE="link", NGR="0.3")
 sim = subprocess.Popen([sys.executable, os.path.join(HERE, "run_demo.py"), W, "18100", "18121", "18150"], env=env, stdout=subprocess.PIPE, text=True, encoding="utf-8")
 print(sim.stdout.readline().strip())
 cp = os.path.join(W, "config.json"); c = json.load(open(cp, encoding="utf-8"))
@@ -47,6 +47,8 @@ async def main():
         await pg.click("#btnStart"); await pg.wait_for_timeout(6000); shot("exe_02_monitor.png")
         check("採樣中" in await pg.inner_text("body"), "開始採集")
         n = 3
+        await pg.click('#tabs a[data-tab="aoi"]'); await pg.click('#btnAStart'); await pg.wait_for_timeout(12000); shot("exe_02b_aoi.png")
+        check("檢查中" in await pg.inner_text("#btnAStart"), "開始檢查")
         for tab in await pg.eval_on_selector_all("#tabs a[data-tab]", "e=>e.map(x=>x.dataset.tab)"):
             await pg.click('#tabs a[data-tab="%s"]' % tab); await pg.wait_for_timeout(500)
             for sub in await pg.eval_on_selector_all("#sub-%s .pills a[data-sub]" % tab, "e=>e.filter(x=>x.offsetParent).map(x=>x.dataset.sub)") or [None]:

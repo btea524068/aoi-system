@@ -12,7 +12,7 @@ for n in ("test_v43_plcnet", "test_v43_engine", "test_v43_integration", "test_v4
 run("test_v445", ("mbtcp",)); run("test_v445", ("slmpu",))
 port = 17500
 for mode, ui in (("link", "test_v446_ui"), ("solo", "test_v444_ui"), ("link", "test_v445_ui")):
-    o = os.path.join(OUT, "demo_%s.out" % ui); e = dict(os.environ, MODE=mode, DEMO_OUT=o, DEC="1")
+    o = os.path.join(OUT, "demo_%s.out" % ui); e = dict(os.environ, MODE=mode, DEMO_OUT=o, DEC="1", NGR="0.3")
     d = subprocess.Popen([sys.executable, os.path.join(H, "run_demo.py"), tempfile.mkdtemp(), str(port), str(port + 21), str(port + 50)], stdout=open(o, "w"), stderr=subprocess.DEVNULL, env=e)
     time.sleep(6); run(ui, env=e); d.kill(); port += 100
 open(os.path.join(OUT, "結果.txt"), "w", encoding="utf-8").write("\n".join(rows)); sys.exit(bool(bad))
