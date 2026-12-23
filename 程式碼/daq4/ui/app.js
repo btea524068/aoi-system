@@ -3244,7 +3244,7 @@
       $('#wallInfo').textContent = (j.folder || '') + '　共 ' + j.total + ' 張，最新的在最前面';
       $('#wallPg').textContent = j.page + ' / ' + j.pages; $('#wallPrev').disabled = j.page <= 1; $('#wallNext').disabled = j.page >= j.pages;
       $('#wallBox').innerHTML = j.photos.length ? j.photos.map(function (p) {
-        return '<button type="button" class="wthumb" data-wf="' + esc(p.folder) + '" data-ws="' + esc(p.seq) + '" data-wurl="' + esc(p.url) + '"><img loading="lazy" src="' + esc(p.url) + '" alt=""><i>第 ' + esc(p.seq) + ' 張紙' + (p.pos ? '・' + esc(p.pos) + 'NG' : '') + '<br><small>' + esc(p.name.slice(0, 40)) + '　' + esc(p.time) + '</small></i></button>';
+        return '<button type="button" class="wthumb" data-wf="' + esc(p.folder) + '" data-ws="' + esc(p.seq) + '" data-wurl="' + esc(p.url) + '"><img loading="lazy" src="' + esc(p.url) + '" alt=""><i>第 ' + esc(p.seq) + ' 張紙' + (p.pos ? '・' + esc(p.pos) + 'NG' : '') + '<br><small>' + esc(p.time) + '　' + esc(p.name.slice(0, 40)) + '</small></i></button>';
       }).join('') : '<span class="muted">' + (S.wall.scope === 'day' ? '今天' : '這一批') + '還沒有 NG 照片</span>';
       $$('[data-wurl]').forEach(function (b) { b.onclick = function () { viewSheet(b.getAttribute('data-wf'), +b.getAttribute('data-ws')); }; });
     }).catch(function () {});

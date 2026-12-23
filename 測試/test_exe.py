@@ -61,12 +61,12 @@ async def main():
         check(not err, "沒有 JS 錯誤 %s" % err[:2])
         csv = [os.path.join(r, f) for r, _, fs in os.walk(os.path.join(W, "rec")) for f in fs if f.endswith(".csv")]
         check(csv and len(open(csv[0], encoding="utf-8-sig").readlines()) > 5, "記錄檔有寫 %d 個" % len(csv))
-        jpg = [f for r, _, fs in os.walk(os.path.join(W, "img")) for f in fs if f.lower().endswith((".jpg", ".jpeg"))]
+        jpg = [f for r, _, fs in os.walk(os.path.join(W, "img")) for f in fs if f.lower().endswith((".jpg", ".jpeg", ".png"))]
         check(jpg, "IV4 照片有收到 %d 張" % len(jpg))
 try: asyncio.run(main())
 except Exception: BAD.append("例外"); traceback.print_exc()
 check(app.poll() is None, "EXE 沒有自己關掉")
 log = os.path.join(W, "logger.log"); txt = open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else ""
-check("Traceback" not in txt, "記錄檔沒有程式錯誤"); print(txt[-1500:])
+check("漏觸發／對位重來" not in txt and "重新對位" not in txt, "照片都對到自己的紙，沒有誤報漏觸發"); check("Traceback" not in txt, "記錄檔沒有程式錯誤"); print(txt[-1500:])
 subprocess.run(["taskkill", "/F", "/T", "/PID", str(app.pid)], capture_output=True); sim.kill()
 print("全部通過：%d 項" % ok if not BAD else "失敗 %d 項：%s" % (len(BAD), BAD)); sys.stdout.flush(); os._exit(bool(BAD))

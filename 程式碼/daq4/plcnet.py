@@ -902,7 +902,6 @@ class PlcWorker:
         self.poll_s = 1.0
         self.ops = queue.Queue()
         self.data = None       # {space: {addr: val}}
-        self.data_time = 0.0
         self.state = "離線"     # 已連線／連線中／斷線／離線
         self.err = ""
         self.fail_n = 0
@@ -1018,19 +1017,25 @@ class PlcWorker:
 
     def _read_all(self):
         snap = BEFORE_READ() if BEFORE_READ else None  # 讀之前的 IV4 結果編號（對位用，sheetmap.py）
-        data = {}
+        data = PlcData()
         for space, start, count in self.blocks:
             vals = self.client.read(space, start, count)
             d = data.setdefault(space, {})
             for i, v in enumerate(vals):
                 d[start + i] = v
-        self.data = data
-        self.snap = snap
-        self.data_time = time.time()
+        data.snap = snap
+        data.time = time.monotonic()
+        self.data = data      # 最後才換上去：數值、結果編號、時間一定是同一次讀到的
 
     def write(self, kind, space, addr, vals, done=None):
         self.ops.put((kind, space, addr, list(vals), done))
         self.kick.set()
+
+
+class PlcData(dict):
+    """一次讀到的全部數值 {空間: {位址: 值}}，連同讀之前的 IV4 結果編號（snap）、讀完的時間（time）"""
+    snap = None
+    time = None
 
 
 BEFORE_READ = None  # fn()：每次批次讀之前呼叫（core 設成 ShotMapper.snap）
@@ -1073,11 +1078,6 @@ class PlcPool:
 
     def data(self):
         return {pid: w.data for pid, w in self.workers.items() if w.data is not None and w.state == "已連線"}
-
-    def meta(self, pid):
-        """(讀到資料的時間, 讀之前的 BEFORE_READ 值)"""
-        w = self.workers.get(pid)
-        return (getattr(w, "data_time", None), getattr(w, "snap", None)) if w else (None, None)
 
     def status(self):
         out = []

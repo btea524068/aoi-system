@@ -8,7 +8,7 @@ def run(name, args=(), env=None, t=300):
         try: rc = subprocess.run([sys.executable, os.path.join(H, name + ".py"), *args], stdout=f, stderr=subprocess.STDOUT, env=env, timeout=t).returncode
         except subprocess.TimeoutExpired: rc = "逾時"
     bad += rc != 0; rows.append("%s %s %s  %.0f 秒" % ("OK  " if rc == 0 else "FAIL", name, " ".join(args), time.time() - t0)); print(rows[-1], flush=True)
-for n in ("test_v43_plcnet", "test_v43_engine", "test_v43_integration", "test_v43_web", "test_v43_features", "test_v43_orders", "test_v431_map", "test_v440_plc", "test_v441_tags", "test_v41b", "test_rejudge", "test_v442", "test_v443", "test_v444", "test_v445"): run(n)
+for n in ("test_v43_plcnet", "test_v43_engine", "test_v43_integration", "test_v43_web", "test_v43_features", "test_v43_orders", "test_v431_map", "test_v440_plc", "test_v441_tags", "test_v41b", "test_rejudge", "test_v442", "test_v443", "test_v444", "test_v445", "test_v447"): run(n)
 run("test_v445", ("mbtcp",)); run("test_v445", ("slmpu",))
 port = 17500
 for mode, ui in (("link", "test_v446_ui"), ("solo", "test_v444_ui"), ("link", "test_v445_ui")):

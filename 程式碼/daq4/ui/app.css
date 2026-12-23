@@ -563,3 +563,4 @@ body.m-solo [data-mode="link"],body.m-link [data-mode="solo"]{display:none!impor
 @media (min-width:901px){.top{flex-wrap:wrap;justify-content:flex-start;row-gap:4px}}
 @media (min-width:901px){.shift-btn{line-height:1.2;gap:1px;height:58px;padding-top:0;padding-bottom:0}.shift-btn span{font-size:11px}}
 @media (min-width:901px) and (max-width:1250px){.top{padding-bottom:15px}}
+.wthumb i,.wthumb small{max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wthumb small{display:block}

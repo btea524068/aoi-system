@@ -1328,12 +1328,13 @@ class Engine:
     def _on_shotlog(self, cc, now):
         """對位模式：讀 PLC 每張紙紀錄 → 對 IV4 判定 → 一張一張結算"""
         p = cc.shotlog
-        t, snap = self.pool.meta(p["plc"])
+        d = self.data.get(p["plc"])      # 編號要跟數值同一次讀到的，分開拿會把照片對到後面的紙
+        t, snap = getattr(d, "time", None), getattr(d, "snap", None)
         if t is None or t == self._log_time:
             return  # 同一次讀到的資料不要算兩次
         self._log_time = t
         try:
-            tb = self.data[p["plc"]][p["space"]]
+            tb = d[p["space"]]
             block = [tb[p["addr"] + i] for i in range(sheetmap.WORDS)]
         except (KeyError, TypeError):
             return
