@@ -153,7 +153,7 @@ class Shifts:
                 b = _blank()
                 b.update(self.st[k] or {})
                 self.st[k] = b
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError):
             pass
 
     def _save(self):

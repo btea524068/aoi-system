@@ -15,6 +15,8 @@ import string
 import threading
 import datetime
 
+import reclog
+
 HIDE, VIEW, EDIT = 0, 1, 2
 
 VENDOR_USER = "siong"
@@ -207,7 +209,7 @@ class Auth:
                 with open(self.path, "r", encoding="utf-8-sig") as f:
                     return merge_auth(json.load(f))
             except (OSError, ValueError):
-                self.event("讀取帳號檔失敗，改用預設帳號", "異常")
+                self.event("讀取帳號檔失敗，改用預設帳號；" + reclog.keep_broken(self.path), "異常")
         d = default_auth()
         self._save(d)
         return d

@@ -975,22 +975,19 @@ class PlcWorker:
                         op = self.ops.get_nowait()
                     except queue.Empty:
                         break
-                    kind, space, addr, vals, done = op
+                    kind, space, addr, vals = op
                     try:
                         if kind == "bits":
                             self.client.write_bits(space, addr, vals)
                         else:
                             self.client.write_words(space, addr, vals)
-                        if done:
-                            done(None)
                     except PlcError as e:
-                        if done:
-                            done(str(e))
-                        else:
-                            self.event("寫入 PLC「%s」失敗：%s" % (self.plc["name"], e), "連線")
+                        self.event("寫入 PLC「%s」失敗：%s" % (self.plc["name"], e), "連線")
                 self._read_all()
+                self.err = ""
             except PlcError as e:
-                # 軟元件錯誤：連線還在，只記一次
+                # 軟元件錯誤：連線還在，只記一次；數值清空，不能留著舊的像是還在更新
+                self.data = None
                 if self.err != str(e):
                     self.event("PLC「%s」讀取錯誤：%s" % (self.plc["name"], e), "連線")
                 self.err = str(e)
@@ -1015,8 +1012,8 @@ class PlcWorker:
         data.time = time.monotonic()
         self.data = data      # 最後才換上去：數值、結果編號、時間一定是同一次讀到的
 
-    def write(self, kind, space, addr, vals, done=None):
-        self.ops.put((kind, space, addr, list(vals), done))
+    def write(self, kind, space, addr, vals):
+        self.ops.put((kind, space, addr, list(vals)))
         self.kick.set()
 
 
@@ -1081,11 +1078,11 @@ class PlcPool:
             if w.state == "斷線":
                 w.retry_now()
 
-    def write(self, pid, kind, space, addr, vals, done=None):
+    def write(self, pid, kind, space, addr, vals):
         w = self.workers.get(pid)
         if w is None or w.state != "已連線":
             return False
-        w.write(kind, space, addr, vals, done)
+        w.write(kind, space, addr, vals)
         return True
 
     def shutdown(self):

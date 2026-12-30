@@ -15,6 +15,8 @@ import shutil
 import threading
 import datetime
 
+import reclog
+
 MAX_NAME = 40
 MAX_NOTE = 100
 BAD_CHARS = set('\\/:*?"<>|\r\n\t')
@@ -173,7 +175,7 @@ class OrderBook:
                 return
             self._read3(d)
         except Exception as e:  # noqa
-            self.event("讀取客戶與版號清單失敗：%s" % e, "異常")
+            self.event("讀取客戶與版號清單失敗：%s；%s" % (e, reclog.keep_broken(self.path)), "異常")
 
     def _ver_clean(self, v):
         nv = {"name": str(v.get("name", "")), "note": str(v.get("note", "")), "created": str(v.get("created", "")),

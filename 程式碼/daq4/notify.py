@@ -115,7 +115,8 @@ class Notifier:
     def _load_counts(self):
         try:
             with open(self.count_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+                d = json.load(f)
+                return d if isinstance(d, dict) else {}
         except (OSError, ValueError):
             return {}
 

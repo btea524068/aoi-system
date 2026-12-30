@@ -758,6 +758,8 @@ def make_handler(app):
                 d = self._json()
                 cur = e.get_config()
                 new = d.get("config") or {}
+                if not isinstance(new, dict) or not new:      # 沒帶內容不能當成「全部改回預設」
+                    return self._send(400, {"ok": False, "errors": ["沒有收到設定內容"]})
                 ftp_new = dict(new.get("ftp") or cur["ftp"])
                 ftp_new["password"] = cur["ftp"].get("password", "")  # 密碼只能用「變更密碼」修改
                 new["ftp"] = ftp_new

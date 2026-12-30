@@ -11,6 +11,8 @@ import io
 import os
 import threading
 
+import reclog
+
 # v4.3：全系統唯一的停機原因清單（機台異常清單、OEE 計畫停機都用它）
 DEFAULT_REASONS = ["換單／換版", "缺紙", "卡紙", "清潔印刷版", "機械故障", "休息／用餐", "缺墨", "電氣異常", "其他"]
 HEADER = ["編號", "開始", "結束", "停機秒數", "原因", "客戶", "廠", "版號"]
@@ -61,14 +63,22 @@ class DowntimeTracker:
             try:
                 with open(p, "r", encoding="utf-8-sig", newline="") as f:
                     rows = list(csv.reader(f))[1:]
+                bad = 0
                 for r in rows:
-                    if len(r) >= 5:
+                    if not r:
+                        continue                   # 空白列
+                    try:
                         self.records.append({"id": int(r[0]), "start": r[1], "end": r[2], "secs": int(float(r[3] or 0)),
                                              "reason": r[4], "customer": r[5] if len(r) > 5 else "",
                                              "factory": r[6] if len(r) > 6 else "", "version": r[7] if len(r) > 7 else ""})
+                    except (ValueError, IndexError):
+                        bad += 1                   # 只略過壞掉的那一列，其他照讀
                 self.seq = max([self.seq] + [x["id"] for x in self.records])
+                if bad:
+                    self.on_event("停機紀錄有 %d 列看不懂，已略過；%s" % (bad, reclog.keep_broken(p)), "記錄")
+                    self._save()                   # 已留原檔，下次開啟不用再講一次
             except (OSError, ValueError, csv.Error) as e:
-                self.on_event("讀取停機紀錄失敗：%s" % e, "記錄")
+                self.on_event("讀取停機紀錄失敗：%s；%s" % (e, reclog.keep_broken(p)), "記錄")
 
     def _save(self):
         os.makedirs(self.folder(), exist_ok=True)

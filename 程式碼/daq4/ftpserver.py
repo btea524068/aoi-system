@@ -134,7 +134,7 @@ class _Handler(socketserver.StreamRequestHandler):
                 self._close_pasv()
                 self.active = ("%d.%d.%d.%d" % tuple(p[:4]), p[4] * 256 + p[5])
                 self.reply("200 PORT OK")
-            except (ValueError, IndexError):
+            except (ValueError, IndexError, TypeError):
                 self.reply("501 Bad PORT")
         elif cmd == "EPRT":
             try:

@@ -1839,7 +1839,7 @@ class Engine:
                         pass
                 return cfg
             except Exception as e:  # noqa
-                self.event("讀取設定檔失敗：%s，改用預設值" % e)
+                self.event("讀取設定檔失敗：%s，改用預設值；%s" % (e, reclog.keep_broken(self.cfg_path)), "異常")
                 return default_config()
         cfg = default_config()
         try:

@@ -7,10 +7,22 @@
 import csv
 import io
 import os
+import shutil
 import threading
 import time
 
 KEEP = 50000      # 一直寫不進去時最多留幾列
+
+
+def keep_broken(path):
+    """檔案讀不出來：先把原檔另存一份，之後存檔才不會把原本的資料蓋掉。回傳給事件紀錄用的說明"""
+    b, x = os.path.splitext(path)
+    to = "%s_讀不出來_%s%s" % (b, time.strftime("%Y%m%d_%H%M%S"), x)
+    try:
+        shutil.copy2(path, to)
+        return "原檔已另存成「%s」" % os.path.basename(to)
+    except OSError as e:
+        return "原檔另存失敗：%s" % e
 
 
 class RowLog:

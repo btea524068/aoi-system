@@ -175,7 +175,8 @@ class AoiManager:
     def _load_state(self):
         try:
             with open(self.state_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+                d = json.load(f)
+                return d if isinstance(d, dict) else {}
         except (OSError, ValueError):
             return {}
 
