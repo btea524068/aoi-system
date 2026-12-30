@@ -187,6 +187,7 @@
   }
   function showSub(m, sub) {
     S.sub[m] = sub;
+    if (S.pageOn !== page()) { S.pageOn = page(); $('main').scrollTop = 0; }   // 換頁從最上面開始，不留上一頁捲到的位置
     $$('#sub-' + m + ' .pills a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-sub') === sub); });
     $$('main > section').forEach(function (p) { p.hidden = p.id !== (S.tab === 'files' ? 'pg-files' : 'pg-' + S.tab + '-' + S.sub[S.tab]); });
     if (m !== S.tab) return;
@@ -3315,7 +3316,7 @@
       var url = function (e) { return '/api/fm/raw?root=' + S.fm.root + '&path=' + encodeURIComponent(e.rel); };
       if (gallery) {
         $('#fmList').innerHTML = '<div class="fmgal">' + shown.map(function (e) {
-          var ng = /NG/i.test(e.name);
+          var ng = fmJudge(e.name) === 'NG';
           return '<label class="fmimg' + (ng ? ' ng' : '') + (S.fm.sel[e.rel] ? ' sel' : '') + '"><input type="checkbox" data-fmsel="' + esc(e.rel) + '"' + (S.fm.sel[e.rel] ? ' checked' : '') + '>' +
             (e.kind === 'img' ? '<img loading="lazy" src="' + url(e) + '" alt="" data-fmopen="' + esc(e.rel) + '">' : '<span class="fmfile" data-fmopen="' + esc(e.rel) + '">' + (e.dir ? '📁' : '📄') + '</span>') +
             '<i>' + esc(e.name) + '</i></label>';
@@ -3344,7 +3345,7 @@
     $('#fmPrevNav').hidden = e.kind !== 'img';
     if (e.kind === 'img') {
       $('#fmPrevPrev').disabled = gi <= 0; $('#fmPrevNext').disabled = gi < 0 || gi >= gl.length - 1;
-      $('#fmPrevNg').hidden = !/NG/i.test(e.name) || S.fm.root === 'rec';
+      $('#fmPrevNg').hidden = fmJudge(e.name) !== 'NG' || S.fm.root === 'rec';
       $('#fmPrevBox').innerHTML = '<div class="imgbox"><img src="' + url + '" alt=""></div>'; return;
     }
     if (e.kind === 'csv') {
