@@ -258,7 +258,7 @@ class Iv4Link:
             try:
                 # 畫面送來的指令
                 try:
-                    fn, box = self.jobs.get(timeout=0.1)
+                    fn, box = self.jobs.get(timeout=0.02)     # 判定要馬上收，照片對位看的是判定到的時間
                     try:
                         box["res"] = fn(self.client)
                     except Iv4Error as e:

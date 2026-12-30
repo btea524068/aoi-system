@@ -4,7 +4,7 @@ H = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.abspath(sys.argv[1
 def run(name, args=(), env=None, t=300):
     global bad
     t0 = time.time()
-    with open(os.path.join(OUT, name + ("_" + "_".join(args) if args else "") + ".txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(OUT, name + ("_" + "_".join(args) if args and name != "fcheck" else "") + ".txt"), "w", encoding="utf-8") as f:
         try: rc = subprocess.run([sys.executable, os.path.join(H, name + ".py"), *args], stdout=f, stderr=subprocess.STDOUT, env=env, timeout=t).returncode
         except subprocess.TimeoutExpired: rc = "逾時"
     bad += rc != 0; rows.append("%s %s %s  %.0f 秒" % ("OK  " if rc == 0 else "FAIL", name, " ".join(args), time.time() - t0)); print(rows[-1], flush=True)
@@ -15,4 +15,8 @@ for mode, ui in (("link", "test_v446_ui"), ("solo", "test_v444_ui"), ("link", "t
     o = os.path.join(OUT, "demo_%s.out" % ui); e = dict(os.environ, MODE=mode, DEMO_OUT=o, DEC="1", NGR="0.3")
     d = subprocess.Popen([sys.executable, os.path.join(H, "run_demo.py"), tempfile.mkdtemp(), str(port), str(port + 21), str(port + 50)], stdout=open(o, "w"), stderr=subprocess.DEVNULL, env=e)
     time.sleep(6); run(ui, env=e); d.kill(); port += 100
+# 完整功能測試：243 項清單，每一項留證據；最後 fcheck 核對有沒有漏（清單、API、按鈕、欄位、函式）
+H = os.path.join(H, "完整測試"); F = os.path.join(OUT, "完整測試"); e = dict(os.environ, FOUT=F)
+for n, t in (("fback1", 400), ("fback2", 400), ("fback3", 400), ("fback4", 600), ("fui", 1500)): run(n, env=e, t=t)
+run("fcheck", (F,), env=e)
 open(os.path.join(OUT, "結果.txt"), "w", encoding="utf-8").write("\n".join(rows)); sys.exit(bool(bad))

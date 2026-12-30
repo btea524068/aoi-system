@@ -235,6 +235,15 @@ class Shifts:
                     self.st["day_c"][k] = self.st["day_c"].get(k, 0) + v
             self._dirty = True
 
+    def move(self, a, b, since, day):
+        """人工改判：同一班、同一天的才改，a 少一張、b 多一張"""
+        with self.lock:
+            for c, same in ((self.st["c"], self.st["since"] == since), (self.st["day_c"], self.st["day"] == day)):
+                if same and c.get(a, 0) > 0:
+                    c[a] -= 1
+                    c[b] = c.get(b, 0) + 1
+            self._dirty = True
+
     def tick(self, now=None):
         """每秒呼叫：換日、該換班提醒、定時存檔"""
         now = now or datetime.datetime.now()

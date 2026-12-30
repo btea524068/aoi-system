@@ -448,7 +448,7 @@ class OrderBook:
             c, f = self._fac_any(str(fid or ""))
             if f is None:
                 return {"items": [], "total": 0}
-            vs = [(i, v) for i, v in enumerate(f["versions"]) if not q or q in v["name"].lower()]
+            vs = [(i, v) for i, v in enumerate(f["versions"]) if not q or q in v["name"].lower() or q in str(v.get("note") or "").lower()]
             # 存入順序：清單前面＝較新（新增時插在最前面）
             if sort == "old":
                 vs.reverse()

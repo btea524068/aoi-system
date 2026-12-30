@@ -95,6 +95,11 @@ OEM_ALLOW = [("accounts", "設定主管、管理員、操作員的帳號和密�
 USER_RE_OK = set(string.ascii_letters + string.digits + "._-@")
 
 
+def _same(a, b):
+    """比對密碼。compare_digest 遇到中文字串會出錯，要先轉成位元組"""
+    return hmac.compare_digest(str(a).encode("utf-8"), str(b).encode("utf-8"))
+
+
 def _hash(pw, salt=None):
     salt = salt or secrets.token_hex(8)
     h = hashlib.pbkdf2_hmac("sha256", str(pw).encode("utf-8"), salt.encode(), 60000).hex()
@@ -105,7 +110,7 @@ def _check_hash(pw, stored):
     if not stored or "$" not in stored:
         return False
     salt = stored.split("$", 1)[0]
-    return hmac.compare_digest(_hash(pw, salt), stored)
+    return _same(_hash(pw, salt), stored)
 
 
 def perm_items_all():
@@ -287,10 +292,10 @@ class Auth:
         if o.get("enabled") and o.get("pw") and u == o["user"].lower() and _check_hash(pw, o["pw"]):
             return Session("oem", o["user"], 0, False)
         for i, a in enumerate(d["accounts"]):
-            if a.get("enabled") and u == a["user"].lower() and hmac.compare_digest(str(a["pw"]), pw):
+            if a.get("enabled") and u == a["user"].lower() and _same(str(a["pw"]), pw):
                 return Session("acct", a["user"], i + 1, False)
         for t in d["temps"]:
-            if u == t["user"].lower() and hmac.compare_digest(str(t["pw"]), pw):
+            if u == t["user"].lower() and _same(str(t["pw"]), pw):
                 if not self._temp_valid(t):
                     return None
                 return Session("temp", t["user"], 0, False)
@@ -330,6 +335,13 @@ class Auth:
             self._save()
             self.sessions.clear()
         self.event("%s：帳號密碼、權限、選用功能已還原，所有人已登出" % (why or "恢復出廠值"), "設定")
+
+    def reload(self, why="從備份還原"):
+        """帳號檔被換掉（還原備份）：重新讀進來，所有人登出"""
+        with self.lock:
+            self.data = self._load()
+            self.sessions.clear()
+        self.event("%s：帳號密碼、權限已還原，所有人已登出" % why, "設定")
 
     def logout(self, token, reason="登出"):
         with self.lock:
@@ -532,6 +544,7 @@ class Auth:
         if s is None:
             raise AuthError("請先登入")
         changes = []
+        remap = {}        # 帳戶換位置：已經登入的人跟著自己的帳戶走，不能變成別人的權限
         with self.lock:
             new = json.loads(json.dumps(self.data))
             if "accounts" in req:
@@ -568,6 +581,7 @@ class Auth:
                     if sorted(order) != [1, 2, 3]:
                         raise AuthError("排序資料錯誤")
                     new["accounts"] = [cur[i - 1] for i in order]
+                    remap = {old: k + 1 for k, old in enumerate(order)}
                     # 權限欄位跟著帳戶走
                     for p in new["perms"].values():
                         vals = [p[str(i)] for i in order]
@@ -654,6 +668,9 @@ class Auth:
                 self._check_unique(new)
                 changes.append("機械廠帳號已儲存")
             self.data = new
+            for ss in self.sessions.values():
+                if ss.kind == "acct" and ss.rank in remap:
+                    ss.rank = remap[ss.rank]
             self._save()
         for c in changes:
             self.event("%s（%s）" % (c, self.display_name(s)), "設定")
@@ -691,7 +708,7 @@ class Auth:
                 d["oem"]["pw"] = _hash(new)
             elif s.kind == "acct":
                 a = d["accounts"][s.rank - 1]
-                if not hmac.compare_digest(str(a["pw"]), str(old)):
+                if not _same(str(a["pw"]), str(old)):
                     raise AuthError("舊密碼不正確")
                 a["pw"] = new
             else:
@@ -744,7 +761,7 @@ class Auth:
     # ---- 機械廠解鎖密碼（廠商給，有時效；機械廠輸入後可以改廠商沒開放的項目）
     def _find_unlock(self, code):
         for t in self.data["unlocks"]:
-            if hmac.compare_digest(str(t["code"]), str(code)):
+            if _same(str(t["code"]), str(code)):
                 return t
         return None
 

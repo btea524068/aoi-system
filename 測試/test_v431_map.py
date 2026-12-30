@@ -38,9 +38,8 @@ def good_sheet(no,glue=3):
     plc_sheet(no,glue+2); iv4_judge(FRONT); [iv4_judge(GLUE) for _ in range(glue)]; iv4_judge(BACK)
 for n in range(1,4): good_sheet(n)
 out=read()
-check(out==[] and m.k is None,"紙到了但 IV4 還沒對位 → 先等")
+check(m.k==5000,"開程式後第一筆判定就對位（靜止時的 PLC 觸發數）K=%s"%m.k)
 out+=read()
-check(m.k==5000,"機台靜止時對位 K=%s"%m.k)
 check(len(out)==3 and all(x["why"] is None and len(x["results"])==5 for x in out),"3 張紙各 5 張判定都對到 %s"%[x["why"] for x in out])
 # 一秒內 7 張（400 張/分）
 for n in range(4,11): good_sheet(n)
@@ -63,10 +62,14 @@ out=read()
 check([x["why"] for x in out]==[None,None] and m.k==4999,"漏觸發後重新對準，後面照常 K=%s"%m.k)
 # PLC 排了但觸發沒到 IV4（IV4 不知道）→ 持續 d<K → 重新對位
 plc_sheet(17,5); iv4_judge(FRONT,miss=True); [iv4_judge(GLUE) for _ in range(3)]; iv4_judge(BACK)
-for i in range(22):
-    good_sheet(100+i); read()
-check(m.k==4998,"觸發沒到 IV4 → 20 次後自動重新對位 K=%s"%m.k)
-check(any("比 PLC 觸發少" in e for e in ev),"事件紀錄有寫")
+def timed(no):      # 照 400 張/分的時間：照片間隔 12 ms，紙跟紙空 95 ms
+    plc_sheet(no,5)
+    for t in (FRONT,GLUE,GLUE,GLUE,BACK): clk[0]+=.012; iv4_judge(t)
+    clk[0]+=.095
+for i in range(14):
+    timed(100+i); m.on_plc([state["wr"],state["T"]]+blk[2:],m.snap())
+check(m.k==4998,"觸發沒到 IV4 → 看空檔位置，10 張內重新對位 K=%s"%m.k)
+check(any("1 次沒到 IV4" in e for e in ev),"事件紀錄有寫")
 # 對位中途開始（機台已在跑）
 m2=sheetmap.ShotMapper(ev.append,clock=lambda: clk[0])
 check(m2.k is None,"新開始還沒對位")

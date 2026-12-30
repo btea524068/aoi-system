@@ -131,8 +131,18 @@ def make_handler(app):
             return self._raw
 
         def _json(self):
-            raw = self._body()
-            return json.loads(raw.decode("utf-8") or "{}")
+            d = json.loads(self._body().decode("utf-8") or "{}")
+            if not isinstance(d, dict):
+                raise ValueError("格式不對")
+            return d
+
+        def _crash(self, ex):
+            """沒料到的錯誤：回應並記下來，不能直接斷線讓畫面卡住"""
+            app.e.event("畫面操作出錯（%s）：%s：%s" % (self.path.split("?")[0], type(ex).__name__, ex), "異常")
+            try:
+                self._send(400, {"ok": False, "error": "操作失敗：%s" % ex})
+            except OSError:
+                pass
 
         def _same_origin(self):
             # 防止其他網站代為送出操作：POST 必須來自本系統頁面
@@ -152,6 +162,8 @@ def make_handler(app):
                 self._get()
             except (ConnectionError, BrokenPipeError):
                 pass
+            except Exception as ex:  # noqa
+                self._crash(ex)
 
         def _get(self):
             u = urllib.parse.urlparse(self.path)
@@ -403,6 +415,8 @@ def make_handler(app):
                     self._send(400, {"ok": False, "error": "資料錯誤：%s" % ex})
                 except OSError:
                     pass
+            except Exception as ex:  # noqa
+                self._crash(ex)
 
         def _post(self):
             u = urllib.parse.urlparse(self.path)
@@ -464,6 +478,7 @@ def make_handler(app):
                 ok = e.press_aoi(d["key"])
                 return self._send(200 if ok else 409, {"ok": ok, "error": "" if ok else "尚未連線到 PLC"})
             if path == "/api/aoi/rejudge":
+                d = self._json()
                 if not self._btn("rejudge"):
                     return
                 j = d.get("judge")
@@ -1116,6 +1131,8 @@ def iv4_cmd(e, d):
         elif op == "switch":
             no = int(d["no"])
             res = e.iv4.call(lambda c: L.switch_program(c, no))
+            with e.iv4.lock:          # 馬上換成新的程式編號，接著改名、改工具名稱才不會記到上一個程式
+                e.iv4.info.update(program=no, program_name=res)
             e.aoi.set_prog_name(no, res)
             e.event("IV4 切換程式 P%03d %s" % (no, res))
         elif op == "rename":

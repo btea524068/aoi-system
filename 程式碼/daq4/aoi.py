@@ -118,6 +118,18 @@ def safe_name(s, default="photo"):
     return s or default
 
 
+def batch_key(name, path=""):
+    """資料夾新舊：看檔名後面的 日期_時間（客戶名稱在前面，不能直接照名稱排）；被改過名的看修改時間"""
+    m = re.search(r"(\d{8}_\d{6})(?:_(\d+))?$", str(name))
+    if m:
+        return m.group(1), int(m.group(2) or 1), str(name)
+    try:
+        t = datetime.datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y%m%d_%H%M%S")
+    except (OSError, ValueError):
+        t = "00000000_000000"
+    return t, 1, str(name)
+
+
 def folder_size(path):
     total = 0
     for root, _, files in os.walk(path):
@@ -161,6 +173,7 @@ class AoiManager:
         self.get_order = get_order
         self.pending_final = []   # 結算完的紙（給剔除、警報、SPC、通知用），在鎖外交出去
         self.on_sheet_final = None
+        self.on_rejudge = None    # fn(資料夾, 序號, 改判後)：班別、當日的張數跟著改
         self.on_batch_end = None  # fn(batch dict + 數量)：訂單報告、一批結束摘要
         self.pending_ends = []
         self.alarm_seq = False    # 順序異常（亮 ALARM，警報復歸才清）
@@ -331,7 +344,7 @@ class AoiManager:
         self.batch["end_t"] = time.time()  # 結束後幾秒內到達的照片仍歸到這個資料夾
         c = self.batch_counts
         self._ev("%s → 結束 AOI 資料夾 %s（OK %d 張、NG %d 張）" % (reason, self.batch["name"], c["ok"], c["ng"]))
-        self.pending_ends.append(dict(self.batch, ok=c["ok"], ng=c["ng"],
+        self.pending_ends.append(dict(self.batch, ok=c["ok"], ng=c["ng"], unchecked=c.get("seq", 0), miss=c.get("miss", 0),
                                       seq_err=sum(1 for s in self.sheets if s.seq_err)))
 
     def _flush_after(self):
@@ -658,10 +671,13 @@ class AoiManager:
                 self.photo_slots.popleft()
             target = self.sheets[-1] if self.sheets else None
             if old:
-                self._ev("有 %d 張 NG 照片對不到紙（IV4 的 FTP 傳太慢或掉照片），先歸到最近一張" % len(old))
+                self._ev("有 %d 張 NG 照片對不到紙（IV4 的 FTP 傳太慢或掉照片），先歸到最近一張" % len(old) if target is not None else
+                         "收到 %d 張 NG 照片，但沒有紙在跑（手動觸發？），存到 %s\\對不到紙" % (len(old), OTHER_DIR))
         for vpath, data, peer, _t in old:
             if target is not None:
                 self.on_file(vpath, data, peer=peer, force_sheet=target)
+            else:
+                self._store_other("對不到紙/" + os.path.basename(vpath), data, False)      # 照片不可以不見
 
     def clear_records(self):
         """恢復出廠頁「清除全部 AOI 紀錄」：照片資料夾、NG 分析、數量（本批與總計）"""
@@ -884,7 +900,7 @@ class AoiManager:
         root = self.root()
         with self.lock:
             cur = self.batch["name"] if self.batch else None
-            names = sorted(n for n in self.sizes if n != cur)
+            names = sorted((n for n in self.sizes if n != cur), key=lambda n: batch_key(n, os.path.join(root, n)))
         for n in names:
             if used <= target:
                 break
@@ -973,7 +989,11 @@ class AoiManager:
                 "（%s）" % who if who else ""), "AOI"))
             self.state_dirty = True
             view = self._sheet_view(s)
+            final = s.final
+            now_judge = "NG" if s.ng else ("OK" if s.manual or not s.seq_err else "未檢查")
         self._flush_events()
+        if final and self.on_rejudge:
+            self.on_rejudge(view["folder"], view["seq"], now_judge)
         return view
 
     def reset_totals(self):
@@ -1034,9 +1054,10 @@ class AoiManager:
         root = self.root()
         out = []
         if os.path.isdir(root):
-            for n in sorted(os.listdir(root), reverse=True):
+            for n in os.listdir(root):
                 if n != OTHER_DIR and os.path.isdir(os.path.join(root, n)):
                     out.append(n)
+        out.sort(key=lambda n: batch_key(n, os.path.join(root, n)), reverse=True)
         return out
 
     def _batch_path(self, name):
@@ -1077,7 +1098,47 @@ class AoiManager:
                     rows.append({"time": r[0], "seq": _i(r[1]), "no": _i(r[2]), "photos": _i(r[3]),
                                  "ng_photos": _i(r[4]), "values": r[k:], "folder": os.path.basename(p), "sid": None,
                                  "pos": r[6] if v41 and len(r) > 6 else "", "seq_err": r[7] if v41 and len(r) > 7 else ""})
+        # 人工改判成 OK 的不算 NG（NG分析.csv 留著原本的判定，改判另外記在人工複判.csv）
+        rj = self.rejudged(p)
+        rows = [r for r in rows if rj.get(r["seq"]) in (None, "NG")]
         return {"folder": os.path.basename(p), "rows": rows, "head": head, "live": False}
+
+    def rejudged(self, path):
+        """這個資料夾的人工複判：{紙張序號: 最後的判定}（還原成 IV4 判定的也算）"""
+        out = {}
+        try:
+            with open(os.path.join(path, REJUDGE_CSV), "r", encoding="utf-8-sig", newline="") as f:
+                for r in list(csv.reader(f))[1:]:
+                    if len(r) >= 6 and _i(r[1]) is not None:
+                        out[_i(r[1])] = "NG" if "NG" in r[5] else "OK"
+        except OSError:
+            pass
+        return out
+
+    def batch_summary(self, name):
+        """從每張紙紀錄.csv 算一批的張數（報告用；資料夾結束後、重開程式後也算得出來）。沒有紀錄回傳 None"""
+        p = self._batch_path(name)
+        if not p:
+            return None
+        rj, n, times = self.rejudged(p), {"OK": 0, "NG": 0, "未檢查": 0, "漏觸發": 0}, []
+        for fn in sorted(os.listdir(p)):
+            if not (fn.startswith("每張紙紀錄") and fn.endswith(".csv")):
+                continue
+            try:
+                with open(os.path.join(p, fn), "r", encoding="utf-8-sig", newline="") as f:
+                    for r in list(csv.reader(f))[1:]:
+                        if len(r) < 4:
+                            continue
+                        j = r[3]
+                        if j in ("OK", "NG", "未檢查"):
+                            j = rj.get(_i(r[1]), j)
+                        n[j] = n.get(j, 0) + 1
+                        times.append(r[0])
+            except OSError:
+                pass
+        if not times:
+            return None
+        return {"ok": n["OK"], "ng": n["NG"], "unchecked": n["未檢查"], "miss": n["漏觸發"], "start": min(times), "end": max(times)}
 
     def sheet_files(self, name, seq):
         """看照片：某資料夾某序號的紙（從硬碟）"""
@@ -1108,10 +1169,12 @@ class AoiManager:
         p = self._batch_path(name)
         if not p:
             return []
-        out = []
+        out, rj = [], self.rejudged(p)
         for f in sorted(os.listdir(p)):
             if os.path.splitext(f)[1].lower() not in VIEW_EXT:
                 continue
+            if rj.get(_i(f.split("_")[0])) == "OK":
+                continue          # 人工改判成 OK 的紙，照片不放進給客戶的報告
             orig = f.split("_", 3)[3] if f.count("_") >= 3 else f
             if parse_judge(orig) != "NG":
                 continue

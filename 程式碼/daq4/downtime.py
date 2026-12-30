@@ -37,6 +37,7 @@ class DowntimeTracker:
         self.month = None
         self.seq = 0
         self.long_sent = False
+        self._load_month(datetime.datetime.now().strftime("%Y%m"))   # 重開程式，本月的紀錄還是看得到
 
     def _cfg(self):
         c = default_downtime()
@@ -133,6 +134,11 @@ class DowntimeTracker:
         if long_msg is not None and self.notify:
             if self.notify("stop_long", long_msg):
                 self.long_sent = True
+
+    def close(self, now=None):
+        """程式關閉：停機中的先結束、存檔，不然那一筆會不見"""
+        if self.cur is not None:
+            self.feed(None, False, now or datetime.datetime.now())
 
     def set_reason(self, rid, reason):
         reason = str(reason or "").strip()[:40]

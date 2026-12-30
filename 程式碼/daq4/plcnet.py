@@ -1047,8 +1047,8 @@ class PlcPool:
         self.workers = {}
         self.lock = threading.Lock()
 
-    def configure(self, plcs, plan, poll_ms, timeout_ms, want):
-        """套用 PLC 清單；設定變了的重建執行緒"""
+    def configure(self, plcs, plan, poll_ms, timeout_ms, want, manual=False):
+        """套用 PLC 清單；設定變了的重建執行緒。manual＝有人按了「連線」：沒勾自動連線的也連"""
         with self.lock:
             keep = {}
             for p in plcs:
@@ -1064,7 +1064,7 @@ class PlcPool:
                     w = PlcWorker(p, timeout_ms / 1000.0, self.event)
                 w.plc = p
                 w.set_plan(plan.get(p["id"], []), poll_ms / 1000.0)
-                w.want = bool(want and p.get("enabled") and p.get("auto", True))
+                w.want = bool(want and p.get("enabled") and (manual or p.get("auto", True)))
                 keep[p["id"]] = w
             for w in self.workers.values():
                 w.stop()

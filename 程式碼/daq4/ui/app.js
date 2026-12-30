@@ -138,7 +138,7 @@
       S.since = 0; S.sess = ''; S.points = []; S.tagsVersion = -1;
       S.evs = []; S.evSig = '';
       if (!S.timer) loop();
-      if (canOps()) loadTypes();
+      if (S.role === 'admin') loadTypes();
     }).catch(function () { setTimeout(start, 2000); });
   }
   function setRole(r) {
@@ -151,7 +151,7 @@
   }
   function loadTypes() {
     return api('/api/config').then(function (j) {
-      S.typeLabels = j.type_labels; S.typeOrder = j.type_order; S.wordTypes = j.word_types; S.ioItems = j.io_items;
+      S.cfg = j.config; S.typeLabels = j.type_labels; S.typeOrder = j.type_order; S.wordTypes = j.word_types; S.ioItems = j.io_items;
       $$('select[data-types]').forEach(function (sel) {
         var list = sel.getAttribute('data-types') === 'word' ? S.wordTypes : S.typeOrder;
         sel.innerHTML = list.map(function (t) { return '<option value="' + t + '">' + esc(S.typeLabels[t]) + '</option>'; }).join('');
@@ -254,7 +254,7 @@
   function update(s) {
     if (S.stopped || !s) return;
     S.last = s;
-    if (s.role && s.role !== S.role) { setRole(s.role); if (canOps() && !S.typeOrder.length) loadTypes(); }
+    if (s.role && s.role !== S.role) { setRole(s.role); if (S.role === 'admin' && !S.typeOrder.length) loadTypes(); }
     var con = plcOk(s), pl = (s.plcs && s.plcs.list) || [];
     S.aoiCon = plcOk(s, s.aoi_plc || 'aoi');
     var used = pl.filter(function (p) { return p.state !== '不使用'; }), bad = (s.plcs && s.plcs.bad) || [];
@@ -316,6 +316,7 @@
     var ch = s.chart;
     if (ch.reset || String(ch.session) !== S.sess) { S.points = ch.points.slice(); S.sess = String(ch.session); if (ch.reset) S.left = (S.left === null ? null : S.left); }
     else if (ch.points.length) S.points = S.points.concat(ch.points);
+    ch.points = []; ch.reset = false;   // 用過就清掉：切換分頁會拿同一份再畫一次，不清的話同一點會加兩次
     S.dt = pm / 1000;
     var sp = s.speed || {}, pcs = !!(sp.pcs_mode && sp.circ);
     S.factor = pcs ? 1000 / sp.circ : 1;  // 線速度 m/min → Pcs/min
@@ -339,7 +340,7 @@
     cf.className = 'small rstate ' + (rec.collecting ? (rec.stopping ? 'wait' : 'run') : 'stop');
     cf.title = rec.collecting ? '' : '保留上一次的曲線和速度陣列，可拖拉回看；下次按開始時清空';
     $('#chartAxis').textContent = '縱軸 ' + S.ymin + '～' + S.ymax + ' ' + S.unit + (pcs ? '（切換車速：開）' : '') + '　橫軸 秒，每格 = 取樣週期 ' + tickLabel(S.dt, S.dt) + ' 秒';
-    if ($('#chartSel').dataset.dev !== ch.cfg.device) fillChartSel(ch.cfg);
+    if ($('#chartSel').dataset.dev !== (ch.cfg.plc || '') + ':' + ch.cfg.device) fillChartSel(ch.cfg);
 
     // 記錄檔案頁
     var sig = (rec.name || '') + '|' + rec.rows + '|' + (s.last_saved ? s.last_saved.name : '');
@@ -365,21 +366,21 @@
     });
   }
   function fillChartSel(c) {
-    var sel = $('#chartSel'), opts = [], found = false;
-    S.tags.forEach(function (t) { if (t.type !== 'bit') { opts.push(t); if (t.device === c.device) found = true; } });
-    if (!found) opts.unshift({ device: c.device, name: c.name || '' });
-    sel.innerHTML = opts.map(function (t) { return '<option value="' + esc(t.device) + '">' + esc(t.name || t.device) + '</option>'; }).join('');
-    sel.value = c.device; sel.dataset.dev = c.device;
+    var sel = $('#chartSel'), opts = [], found = false, ck = (c.plc || '') + ':' + c.device;   // 兩台 PLC 可能有同一個號碼，要連哪一台一起比
+    S.tags.forEach(function (t) { if (t.type !== 'bit') { opts.push(t); if (t.key === ck) found = true; } });
+    if (!found) opts.unshift({ device: c.device, key: ck, name: c.name || '' });
+    sel.innerHTML = opts.map(function (t) { return '<option value="' + esc(t.key) + '">' + esc(t.name || t.device) + '</option>'; }).join('');
+    sel.value = ck; sel.dataset.dev = ck;
     sel.disabled = !canOps();
   }
   $('#chartSel').onchange = function () {
     var dev = this.value;
     api('/api/config').then(function (j) {
       var c = j.config, t = null;
-      c.tags.forEach(function (x) { if (x.device === dev) t = x; });
+      c.tags.forEach(function (x) { var a = splitDev(x.device); if ((a[0] || (c.plcs[0] || {}).id || '') + ':' + String(a[1]).toUpperCase() === dev) t = x; });
       if (!t) return;
       c.chart.device = t.device; c.chart.name = t.name; c.chart.type = t.type; c.chart.decimals = t.decimals;
-      return api('/api/config', { json: { config: c } }).then(function (r) { if (r.ok) { S.left = null; toast('曲線軟元件改為 ' + dev); } else toast((r.errors || []).join('；'), true); });
+      return api('/api/config', { json: { config: c } }).then(function (r) { if (r.ok) { S.left = null; toast('曲線軟元件改為 ' + (t.name || splitDev(dev)[1])); } else toast((r.errors || []).join('；'), true); });
     }).catch(function (e) { toast(e.message, true); });
   };
 
@@ -901,7 +902,7 @@
       }).join('');
       $$('[data-recdel]').forEach(function (b) {
         b.onclick = function () {
-          recKeep(); var dd = S.rec.draft;
+          recKeep(); b.blur(); var dd = S.rec.draft;   // 焦點留在表格裡會被當成「正在輸入」而不重畫
           if (b.getAttribute('data-recdel') === 'tools') dd.tools.splice(+b.getAttribute('data-i'), 1); else delete dd.ocr[b.getAttribute('data-k2')];
           S.rec.fresh = true; renderRecipe();
         };
@@ -2599,9 +2600,9 @@
   }
   function bindAuthInputs() {
     var a = S.authEdit;
-    $$('[data-feat]').forEach(function (el) { el.onchange = function () {
+    $$('input[data-feat]').forEach(function (el) { el.onchange = function () {
       var f = a.features.filter(function (x) { return x.key === el.getAttribute('data-feat'); })[0]; f.use = el.checked;
-      $$('[data-feat="' + f.key + '"]').forEach(function (o) { o.checked = el.checked; });
+      $$('input[data-feat="' + f.key + '"]').forEach(function (o) { o.checked = el.checked; });
       if (S.sub.set === 'pub') saveAuth({ features: (function () { var o = {}; o[f.key] = { use: f.use }; return o; })() });
     }; });
     $$('[data-acc]').forEach(function (el) { el.onchange = function () {
@@ -3240,6 +3241,7 @@
     S.wallKey = key;
     var lim = Math.max(8, Math.floor(($('#wallBox').clientWidth || 1200) / 232) * Math.max(1, Math.floor(($('#wallBox').clientHeight || 600) / 224)));
     api('/api/aoi/wall?scope=' + S.wall.scope + '&pos=' + encodeURIComponent(S.wall.pos) + '&page=' + S.wall.page + '&limit=' + lim).then(function (j) {
+      if (key !== S.wallKey) return;   // 翻頁前送出的舊回應，不能把頁數拉回去
       S.wall.page = j.page;
       $('#wallInfo').textContent = (j.folder || '') + '　共 ' + j.total + ' 張，最新的在最前面';
       $('#wallPg').textContent = j.page + ' / ' + j.pages; $('#wallPrev').disabled = j.page <= 1; $('#wallNext').disabled = j.page >= j.pages;
@@ -3260,6 +3262,11 @@
   }
   // ---- 資料管理
   S.fm = { root: 'rec', path: '', sel: {}, entries: [], filter: 'all', usb: [] };
+  // 跟程式存檔時同一個判斷：看主檔名的 NG／OK 字段，不能只找「NG」兩個字（副檔名 .png 裡面就有）
+  function fmJudge(name) {
+    var t = name.replace(/\.[^.]*$/, '').toUpperCase().split(/[_\-, .]+/);
+    return t.indexOf('NG') >= 0 ? 'NG' : t.indexOf('OK') >= 0 ? 'OK' : '';
+  }
   function fmEnter() {
     api('/api/fm/roots').then(function (j) {
       if (j && j.need_login) { loginBox(j.error, function () { showTab('files'); }, function () { showTab('mon'); }); return; }
@@ -3292,9 +3299,9 @@
       var imgs = j.entries.filter(function (e) { return e.kind === 'img'; });
       var gallery = imgs.length > 0 && imgs.length >= j.entries.length / 2;
       $('#fmFilter').hidden = !gallery;
-      var list = j.entries.filter(function (e) { return !gallery || S.fm.filter === 'all' || e.dir || e.name.toUpperCase().indexOf(S.fm.filter) >= 0; });
+      var list = j.entries.filter(function (e) { return !gallery || S.fm.filter === 'all' || e.dir || fmJudge(e.name) === S.fm.filter; });
       S.fm.gallery = gallery; S.fm.galList = gallery ? list.filter(function (e) { return e.kind === 'img'; }) : [];
-      S.fm.ngImgs = gallery ? j.entries.filter(function (e) { return e.kind === 'img' && /NG/i.test(e.name); }) : [];
+      S.fm.ngImgs = gallery ? j.entries.filter(function (e) { return e.kind === 'img' && fmJudge(e.name) === 'NG'; }) : [];
       $('#fmExpNg').hidden = !gallery; $('#fmExpNg').disabled = !S.fm.ngImgs.length;
       $('#fmOpenBtn').textContent = gallery ? '放大檢視' : '開啟／預覽';
       var PG = 48, pages = gallery ? Math.max(1, Math.ceil(list.length / PG)) : 1;
@@ -3318,7 +3325,7 @@
           (list.length ? list.map(function (e) {
             return '<tr><td><input type="checkbox" data-fmsel="' + esc(e.rel) + '"' + (S.fm.sel[e.rel] ? ' checked' : '') + '></td><td class="l"><a href="#" data-fmopen="' + esc(e.rel) + '">' + (e.dir ? '📁 ' : '') + esc(e.name) + '</a></td><td>' + (e.locked ? '<b class="rec">記錄中</b>' : '') + '</td><td>' + (e.dir ? '-' : fmtSize(e.size)) + '</td><td>' + esc(e.mtime) + '</td></tr>';
           }).join('') : '<tr><td colspan="5" class="muted">（空的）</td></tr>') + '</tbody></table>';
-        var all = $('#fmAll'); if (all) all.onchange = function () { list.forEach(function (e) { if (all.checked) S.fm.sel[e.rel] = true; else delete S.fm.sel[e.rel]; }); fmList(); };
+        var all = $('#fmAll'); if (all) all.checked = list.length > 0 && list.every(function (e) { return S.fm.sel[e.rel]; }); if (all) all.onchange = function () { list.forEach(function (e) { if (all.checked) S.fm.sel[e.rel] = true; else delete S.fm.sel[e.rel]; }); fmList(); };
       }
       $$('[data-fmsel]').forEach(function (c) { c.onchange = function () { var r = c.getAttribute('data-fmsel'); if (c.checked) S.fm.sel[r] = true; else delete S.fm.sel[r]; fmSelInfo(); }; });
       $$('[data-fmopen]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); fmOpen(a.getAttribute('data-fmopen')); }; });

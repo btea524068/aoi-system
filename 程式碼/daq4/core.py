@@ -41,7 +41,7 @@ import sheetmap
 malarm_mod = machalarm
 
 APP_NAME = "AOI生產優化系統"
-APP_VERSION = "4.4.7"  # 版本號只改這裡（檔名、畫面、更新紀錄都跟著它）
+APP_VERSION = "4.4.8"  # 版本號只改這裡（檔名、畫面、更新紀錄都跟著它）
 try:
     from build_info import BUILD_DATE  # build.py 打包時寫入
 except ImportError:
@@ -600,7 +600,7 @@ class CompiledConfig:
                 self.sheet = _point(dm, a.get("sheet_count", ""), st, "紙張計數")
             except ValueError as e:
                 errors.append("AOI 紙張計數：%s" % e)
-        if len(self.aoi) == len(AOI_IO) and self.aoi["start_btn"]["device"] == self.aoi["stop_btn"]["device"]:
+        if len(self.aoi) == len(AOI_IO) and (self.aoi["start_btn"]["plc"], self.aoi["start_btn"]["device"]) == (self.aoi["stop_btn"]["plc"], self.aoi["stop_btn"]["device"]):
             errors.append("AOI 開始檢查與停止檢查不可用同一個軟元件")
         if not str(a.get("folder", "")).strip():
             errors.append("AOI 照片儲存資料夾不可空白")
@@ -667,7 +667,7 @@ class CompiledConfig:
                     raise ValueError("小數位數需為 0~6")
                 p = _point(dm, t.get("device", ""), t.get("type", "float32"), "格式", dec, 1.0,
                            str(t.get("name", "")).strip())
-                key = (p["device"], p["type"])
+                key = (p["plc"], p["device"], p["type"])      # 不同台 PLC 可以用同一個號碼
                 if key in seen:
                     raise ValueError("%s 重複設定" % p["device"])
                 seen.add(key)
@@ -1184,6 +1184,7 @@ class Engine:
             self.cc = CompiledConfig(self.cfg)
         self.config_version = 1
         self.want_connected = False
+        self.manual_conn = False     # 有人按「連線」：沒勾「自動連線」的 PLC 也要連
         self.state = "離線"
         self.last_error = ""
         self.client = None
@@ -1280,6 +1281,10 @@ class Engine:
         self._last_proc = None
         self.aoi.on_sheet_final = self._on_sheet_final
         self.aoi.on_batch_end = self._on_batch_end
+        self.aoi.on_rejudge = self._on_rejudge
+        self.sheet_judged = collections.OrderedDict()   # (資料夾, 序號) → (哪一班, 哪一天, 判定)，改判時扣回來
+        self.stop_cnt = [0.0, 0.0, None]                # 這次停機已經算進班別的 [停機秒, 計畫停機秒, 哪一筆]
+        self.done_batch = {}                            # 最近結束的一批：數量、車速曲線、SPC（報告用）
         self.iv4.on_result = self._on_iv4_result
         self.mapper = sheetmap.ShotMapper(lambda m: self.event(m, "AOI"))
         self.iv4.on_stats = self.mapper.on_stats
@@ -1344,7 +1349,7 @@ class Engine:
         if last is not None and 0 < mv - last < 1000:
             self._add_missed(mv - last)
             self.event("漏觸發 %d 次（紙來不及拍；PLC 累計 %d）" % (mv - last, mv), "AOI")
-        items = self.mapper.on_plc(block, snap)
+        items = self.mapper.on_plc(block, snap, stopped=self.run_prev is False)
         lost, self.mapper.dropped = self.mapper.dropped, 0
         if 0 < lost < 1000:
             self._add_missed(lost)
@@ -1419,7 +1424,11 @@ class Engine:
         unchecked = bool(f.get("unchecked"))
         self.shifts.add(sheets=1, ok=0 if (f["ng"] or unchecked) else 1, ng=1 if f["ng"] and not unchecked else 0,
                         unchecked=1 if unchecked else 0)
-        self._log_sheet(f, "未檢查" if unchecked else ("NG" if f["ng"] else "OK"))
+        judge = "未檢查" if unchecked else ("NG" if f["ng"] else "OK")
+        self._log_sheet(f, judge)
+        self.sheet_judged[(f["batch"], f["seq"])] = (self.shifts.st["since"], self.shifts.st["day"], judge)
+        while len(self.sheet_judged) > 1000:
+            self.sheet_judged.popitem(last=False)
         self.rejector.on_batch(f["batch"])
         self.spc.on_batch(f["batch"])
         vals = [v for vs in (f.get("values") or []) for v in (vs or [])]
@@ -1440,7 +1449,24 @@ class Engine:
             else:
                 self._notify("seq_err", text)
 
+    def _on_rejudge(self, batch, seq, judge):
+        """人工改判：本班、當日的 OK／NG 一起改（已經換班、換日的不動）"""
+        k = (batch, seq)
+        if k not in self.sheet_judged:
+            return
+        since, day, old = self.sheet_judged[k]
+        if old == judge:
+            return
+        key = {"OK": "ok", "NG": "ng", "未檢查": "unchecked"}
+        self.shifts.move(key[old], key[judge], since, day)
+        self.sheet_judged[k] = (since, day, judge)
+
     def _on_batch_end(self, b):
+        # 結束當下就留一份：5 秒後產生報告時，下一批可能已經開始了
+        self.done_batch = {"b": dict(b), "order": self.orders.current(),
+                           "speed": self.speed_log.points() if self.speed_log.batch == b["name"] else [],
+                           "spc": self.spc.table(self.cfg.get("spc", {}).get("limits") or []) if self.spc.batch == b["name"] else []}
+
         def later():
             try:
                 if self.feature("report") and self.cfg.get("report", {}).get("auto", True):
@@ -1541,7 +1567,11 @@ class Engine:
         bk = self.cfg.get("backup") or {}
         folder = self.backup_dir()
         os.makedirs(folder, exist_ok=True)
-        name = "%s備份_%s%s.zip" % (APP_NAME, datetime.datetime.now().strftime("%Y%m%d_%H%M"), "_自動" if auto else "")
+        base = "%s備份_%s%s" % (APP_NAME, datetime.datetime.now().strftime("%Y%m%d_%H%M%S"), "_自動" if auto else "")
+        name, k = base + ".zip", 1
+        while os.path.exists(os.path.join(folder, name)):      # 不可以蓋掉已經有的備份
+            k += 1
+            name = "%s_%d.zip" % (base, k)
         path = os.path.join(folder, name)
         try:
             with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -1625,7 +1655,7 @@ class Engine:
             cfg = merge_config(json.loads(got["config.json"].decode("utf-8-sig")))
             self.apply_config(cfg, quiet=True)
         if "auth.json" in got:
-            self.auth._load() if hasattr(self.auth, "_load") else None
+            self.auth.reload()
         if "orders.json" in got:
             self.orders.import_data(json.loads(got["orders.json"].decode("utf-8-sig")))
         self.event("從備份還原：%s（%s）%s" % (name, "、".join(sorted(got)), "，" + who if who else ""), "設定")
@@ -1755,7 +1785,7 @@ class Engine:
             raise OSError("還沒有任何 AOI 資料夾")
         ng = self.aoi.ng_list(name)
         b = snap["batch"] if snap["batch"] and snap["batch"]["name"] == name else None
-        bl = []
+        done = self.done_batch if not b and (self.done_batch.get("b") or {}).get("name") == name else None
         rcfg = dict(report_mod.default_report(), **(self.cfg.get("report") or {}))
         info = {"batch": name, "machine": self.cfg.get("aoi", {}).get("name", ""), "title": rcfg.get("title", ""),
                 "sign": bool(rcfg.get("sign", True)),
@@ -1772,11 +1802,18 @@ class Engine:
             if len(parts) >= 5:
                 info.update(customer=parts[0], factory=parts[1], version=parts[2])
             info["ng"] = len(ng["rows"])
-            info["sheets"] = (bl[0].get("sheets") if bl else None) or ""
-            if bl:
-                info["start"] = info["start"] or bl[0].get("time", "")
-        if info["sheets"] == "":
             info["sheets"] = 0
+            if done:
+                o = done["order"]
+                info.update(customer=o.get("customer", ""), factory=o.get("factory", ""), version=o.get("version", ""),
+                            start=done["b"]["start"], end=done["b"]["end"], ng=done["b"]["ng"], unchecked=done["b"]["unchecked"],
+                            sheets=done["b"]["ok"] + done["b"]["ng"] + done["b"]["unchecked"])
+        # 每張紙紀錄才是整個資料夾的數量（按「開始檢查」會把畫面上的本批數量歸零）
+        self.sheet_log.flush()
+        sm = self.aoi.batch_summary(name)
+        if sm and sm["ok"] + sm["ng"] + sm["unchecked"] >= int(info["sheets"] or 0):
+            info.update(sheets=sm["ok"] + sm["ng"] + sm["unchecked"], ng=sm["ng"], unchecked=sm["unchecked"],
+                        start=info["start"] or sm["start"], end=info["end"] or ("" if b else sm["end"]))
         info["seq_err"] = sum(1 for r in ng["rows"] if r.get("seq_err"))
         items = dict(report_mod.default_report()["items"])
         items.update(self.cfg.get("report", {}).get("items") or {})
@@ -1793,8 +1830,8 @@ class Engine:
                     pass
         t0 = info["start"] or "0"
         t1 = info["end"] or "9"
-        spc = self.spc.table(self.cfg.get("spc", {}).get("limits") or []) if (self.feature("spc") and self.spc.batch == name) else (None if not self.feature("spc") else [])
-        html_text = report_mod.build_html(info, items, self.speed_log.points() if live else [], photos,
+        spc = self.spc.table(self.cfg.get("spc", {}).get("limits") or []) if (self.feature("spc") and self.spc.batch == name) else (None if not self.feature("spc") else (done["spc"] if done else []))
+        html_text = report_mod.build_html(info, items, self.speed_log.points() if live else (done["speed"] if done else []), photos,
                                           self.downtime.between(t0, t1), spc)
         folder = str(self.cfg.get("report", {}).get("folder") or "品質報告")
         if not os.path.isabs(folder):
@@ -2180,6 +2217,7 @@ class Engine:
     def set_connected(self, on, remember=True):
         with self.lock:
             self.want_connected = bool(on)
+            self.manual_conn = bool(on and remember)
             self.state = "連線中" if on else "離線"
             if on:
                 self.last_error = ""
@@ -2194,11 +2232,11 @@ class Engine:
     def _pool_apply(self):
         """把 PLC 清單、批次讀取計畫套到每台 PLC 的執行緒"""
         self.pool.configure(active_plcs(self.cfg), self.cc.plan, int(self.cfg["plc"].get("poll_ms", 1000)),
-                            int(self.cfg["plc"].get("timeout_ms", 1000)), self.want_connected)
+                            int(self.cfg["plc"].get("timeout_ms", 1000)), self.want_connected, self.manual_conn)
 
     def plc_status(self):
         st = self.pool.status()
-        used = [x for x in st if x["state"] != "不使用"]
+        used = [x for x in st if x["state"] != "不使用" and not (self.want_connected and x["state"] == "離線")]   # 沒勾自動連線的不算斷線
         bad = [x["name"] for x in used if x["state"] != "已連線"]
         return {"list": st, "ok": bool(used) and not bad, "bad": bad}
 
@@ -2369,8 +2407,7 @@ class Engine:
             dsn = self.downtime.cur
             if dsn is not None and self._last_proc is not None:
                 dt = max(0.0, min(10.0, (now - self._last_proc).total_seconds()))
-                planned = dsn.get("reason") in ((self.cfg.get("oee") or {}).get("planned") or [])
-                self.shifts.add(now, stop_s=dt, plan_stop_s=dt if planned else 0)
+                self._count_stop(dsn, now, dt)
         self._last_proc = now
         # 糊箱機捆數
         ri = cc.reject_in
@@ -2462,8 +2499,8 @@ class Engine:
         fp = open(os.path.join(folder, name), "w", encoding="utf-8-sig", newline="")
         w = csv.writer(fp)
         # 其他點位：線速度（曲線軟元件）已經是固定欄位，不重複
-        line_key = (cc.chart["device"], cc.chart["type"])
-        self.rec_tags = [t for t in cc.tags if (t["device"], t["type"]) != line_key]
+        line_key = (cc.chart["plc"], cc.chart["device"], cc.chart["type"])
+        self.rec_tags = [t for t in cc.tags if (t["plc"], t["device"], t["type"]) != line_key]
         self.rec_order = od
         w.writerow(["時間", "客戶", "廠", "版號", "印刷輪", "設定車速(m/min)", "實際車速(Pcs/min)", "線速度(m/min)"] +
                    ["%s(%s)" % (t["name"], t["device"]) for t in self.rec_tags])
@@ -2471,11 +2508,32 @@ class Engine:
         self.rec_fp, self.rec_writer, self.rec_name, self.rec_rows = fp, w, name, 0
         self.event("建立新檔案：%s" % name, "記錄")
 
+    def _count_stop(self, rec, now, dt):
+        """停機秒數算進班別：從車速變 0 那一刻算（跟停機紀錄一樣），不是等判斷秒數過了才開始。
+        原因是後來才選的，選了計畫停機就把前面的也算計畫停機"""
+        c = self.stop_cnt
+        if c[2] is not rec:
+            c[0], c[1], c[2] = 0.0, 0.0, rec
+            dt = float(rec["secs"])
+            try:                      # 這一班還沒開始以前的不算
+                since = datetime.datetime.strptime(self.shifts.st["since"], "%Y-%m-%d %H:%M:%S")
+                dt = max(0.0, min(dt, (now - since).total_seconds()))
+            except (TypeError, ValueError):
+                pass
+        if self.shifts.st["since"] != getattr(self, "_stop_shift", None):       # 停機中換班：前一班算的留在前一班
+            self._stop_shift = self.shifts.st["since"]
+            c[0] = c[1] = 0.0
+        c[0] += dt
+        planned = rec.get("reason") in ((self.cfg.get("oee") or {}).get("planned") or [])
+        want = c[0] if planned else 0.0
+        self.shifts.add(now, stop_s=dt, plan_stop_s=want - c[1])
+        c[1] = want
+
     def _record(self, cc, vals, now):
         try:
             if self.rec_fp is None:
                 self._open_file(cc, now)
-            cur = {(t["device"], t["type"]): format_value(t, v) for t, v in zip(cc.tags, vals)}
+            cur = {(t["plc"], t["device"], t["type"]): format_value(t, v) for t, v in zip(cc.tags, vals)}
             line = self.chart_live
             pcs = self.pcs(line)
             wname, _ = self.wheel()
@@ -2484,7 +2542,7 @@ class Engine:
                    "" if ss is None or cc.speed_set is None else "%.*f" % (cc.speed_set["decimals"], ss),
                    "" if pcs is None else "%.*f" % (cc.chart["decimals"], pcs),
                    "" if line is None else "%.*f" % (cc.chart["decimals"], line)]
-            row += [cur.get((t["device"], t["type"]), "") for t in self.rec_tags]
+            row += [cur.get((t["plc"], t["device"], t["type"]), "") for t in self.rec_tags]
             self.rec_writer.writerow(row)
             self.rec_fp.flush()
             try:
@@ -2797,7 +2855,7 @@ class Engine:
                     res.append({"ok": False, "item": "剔除與警報", "msg": str(e)})
         if r.get("timing") and (self.cfg.get("timing") or {}).get("recipe", True):
             cur_t = self._timing_values()
-            chg = {k: v for k, v in r["timing"].items() if k in cur_t and cur_t.get(k) is None or abs(cur_t[k] - v) > 1e-9}
+            chg = {k: v for k, v in r["timing"].items() if k in cur_t and (cur_t[k] is None or abs(cur_t[k] - v) > 1e-9)}
             if chg:
                 new = json.loads(json.dumps(self.cfg))
                 its = new.setdefault("timing", default_timing()).setdefault("items", {})
@@ -2827,6 +2885,10 @@ class Engine:
         with self.lock:
             if self.rec_fp is not None:
                 self._finish_file("程式關閉")
+        try:
+            self.downtime.close()
+        except Exception as e:  # noqa
+            self.event("停機紀錄存檔失敗：%s" % e, "異常")
         self.pool.shutdown()
         try:
             self.aoi.shutdown()
@@ -2906,7 +2968,7 @@ class Engine:
     def tag_meta(self):
         with self.lock:
             return {"config_version": self.config_version,
-                    "tags": [{"device": t["device"], "name": t["name"], "type": t["type"]} for t in self.cc.tags]}
+                    "tags": [{"device": t["device"], "key": plcnet.join_dev(t["plc"], t["device"]), "name": t["name"], "type": t["type"]} for t in self.cc.tags]}
 
     def tag_rows(self):
         with self.lock:
