@@ -3,6 +3,7 @@ import os, sys, json, time, tempfile, socket, http.client, threading, traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.environ.get("DAQ4") or os.path.abspath(os.path.join(HERE, "..", "..", "程式碼", "daq4"))
 sys.path.insert(0, D); sys.path.insert(0, HERE)
+SRC = D if os.path.exists(D + "/server.py") else os.path.abspath(os.path.join(HERE, "..", "..", "程式碼", "daq4"))   # 測從 EXE 拆出來的程式（只有 .pyc）時，原始碼看這裡
 OUT = os.path.abspath(os.environ.get("FOUT", "/tmp/fout")); os.makedirs(os.path.join(OUT, "圖"), exist_ok=True)
 from flist import ITEMS
 _f = open(os.path.join(OUT, "證據_%s.jsonl" % os.path.basename(sys.argv[0]).split(".")[0]), "w", encoding="utf-8")
@@ -13,7 +14,7 @@ def _watch():
     if not m: return
     def start(code, off):
         f = code.co_filename
-        if f.startswith(D): FUNCS.add("%s:%s" % (os.path.basename(f), code.co_qualname))
+        if f.startswith(D) or (SRC != D and os.sep not in f and os.path.exists(os.path.join(SRC, f))): FUNCS.add("%s:%s" % (os.path.basename(f), code.co_qualname))
         return m.DISABLE
     m.use_tool_id(3, "aoi"); m.register_callback(3, m.events.PY_START, start); m.set_events(3, m.events.PY_START)
 _watch()

@@ -582,3 +582,4 @@ body.m-solo [data-mode="link"],body.m-link [data-mode="solo"]{display:none!impor
 @media (min-width:901px) and (max-height:880px){.side .note{display:none}}
 @media (min-width:901px) and (max-width:1340px){.cam .t td .in{width:98px}#pg-set-vendor table.t td,#pg-set-vendor table.t th{padding-left:3px;padding-right:3px}}
 #fmTree *{white-space:normal;overflow-wrap:anywhere}   /* 資料夾名稱長就換行，不能切掉 */
+@media (min-width:901px) and (max-width:1340px){#pg-alarm-main .magrid table.t td,#pg-alarm-main .magrid table.t th{padding-left:4px;padding-right:4px}}

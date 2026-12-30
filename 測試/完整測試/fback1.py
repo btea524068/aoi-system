@@ -47,7 +47,7 @@ def a_paths():
     finally:
         core.exe_dir = od; os.environ.pop("AOI_DATA", None)
         if old: os.environ["AOI_DATA"] = old
-    out = subprocess.run([sys.executable, os.path.join(D, "build.py"), "--dry-run"], capture_output=True, text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8")).stdout
+    out = subprocess.run([sys.executable, os.path.join(SRC, "build.py"), "--dry-run"], capture_output=True, text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8")).stdout
     ck("A14", "打包檔名帶版號", "AOI生產優化系統_v%s.exe" % core.APP_VERSION in out, out[-300:])
 
 def a_main():
