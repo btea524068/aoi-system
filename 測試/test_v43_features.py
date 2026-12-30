@@ -83,17 +83,11 @@ root={"tools":{"enabled":True,"unchecked":"alarm","rows":[{"name":"前角","orde
 am=aoi.AoiManager(lambda: root["aoi"],d,E,lambda: [],get_root=lambda: root)
 fin=[]; am.on_sheet_final=fin.append
 am.start_batch("t")
-now=datetime.datetime.now()
-am.on_sheet_count(0,now); am.on_sheet_count(1,now)
-for k,tl in enumerate([{"01":"NG","02":"OK","03":"OK"},{"01":"OK","04":"NG"},{"04":"OK","05":"OK","01":"NG"}]):
-    am.on_result("NG",tools=tl,now=now+datetime.timedelta(milliseconds=10*(k+1)))
-am.on_sheet_count(2,now+datetime.timedelta(seconds=1))
-am.on_result("OK",tools={},now=now+datetime.timedelta(seconds=1,milliseconds=10))
-am.on_result("OK",tools={},now=now+datetime.timedelta(seconds=1,milliseconds=20))
+M=lambda no,js,tls,why=None: am.on_mapped({"no":no,"flags":0,"why":why,"results":[{"judge":j,"tools":t,"values":[],"no":k} for k,(j,t) in enumerate(zip(js,tls))]})
+M(1,["NG"]*3,[{"01":"NG","02":"OK","03":"OK"},{"01":"OK","04":"NG"},{"04":"OK","05":"OK","01":"NG"}])
+M(2,["OK"]*2,[{"01":"OK","02":"OK","03":"OK"},{"04":"OK","05":"OK"}],"少 1 張照片")
 am.end_batch("t")
-time.sleep(3.5)
-time.sleep(0.5)
-pf=list(am.pending_final)+[x for x in fin]
+pf=list(am.pending_final)+list(fin)
 f1=[x for x in pf if x["seq"]==1]; f2=[x for x in pf if x["seq"]==2]
 check(f1 and not f1[0]["ng"],"前角照片的糊面 NG、後角照片的糊面 NG 都不算 → 第 1 張 OK %s"%f1)
 check(f2 and f2[0]["unchecked"],"只收到 2 張照片 → 未檢查 %s"%f2)

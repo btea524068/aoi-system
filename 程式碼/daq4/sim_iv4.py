@@ -10,7 +10,6 @@ import argparse
 import datetime
 import ftplib
 import io
-import random
 import socketserver
 import struct
 import threading

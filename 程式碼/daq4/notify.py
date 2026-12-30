@@ -20,7 +20,7 @@ CONDS = [
     ("stop_long", "停機過久（分鐘）", 15, 30, False),
     ("consec_ng", "連續 NG", None, 10, False),
     ("ng_rate", "NG 率過高", None, 30, False),
-    ("seq_err", "順序異常", None, 10, False),
+    ("seq_err", "未檢查", None, 10, False),
     ("reject", "整捆剔除", None, 10, False),
     ("disk_low", "硬碟空間不足（剩餘 GB）", 50, 1440, False),
     ("aoi_delete", "AOI 自動刪除舊資料", None, 1440, False),

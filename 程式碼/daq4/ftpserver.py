@@ -33,8 +33,6 @@ class _Handler(socketserver.StreamRequestHandler):
         self.cwd = "/"
         self.pasv = None
         self.active = None
-        self.rnfr = None
-        self.binary = True
 
     def reply(self, text):
         self.wfile.write((text + "\r\n").encode("utf-8", "replace"))
@@ -103,7 +101,6 @@ class _Handler(socketserver.StreamRequestHandler):
             self.reply("530 Please login")
             return True
         if cmd == "TYPE":
-            self.binary = arg.strip().upper().startswith("I")
             self.reply("200 Type set")
         elif cmd in ("MODE", "STRU", "ALLO"):
             self.reply("200 OK")
@@ -120,7 +117,6 @@ class _Handler(socketserver.StreamRequestHandler):
         elif cmd in ("RMD", "XRMD", "DELE"):
             self.reply("250 OK")
         elif cmd == "RNFR":
-            self.rnfr = self._path(arg)
             self.reply("350 Ready")
         elif cmd == "RNTO":
             self.reply("250 OK")
@@ -274,8 +270,6 @@ class FtpServer:
         self.on_file = on_file
         self.on_event = on_event or (lambda m: None)
         self.sessions = 0
-        self.last_peer = None
-        self.last_time = None
         self.lock = threading.Lock()
         self.srv = None
         self.thread = None
@@ -291,8 +285,6 @@ class FtpServer:
     def on_session(self, peer, opened):
         with self.lock:
             self.sessions += 1 if opened else -1
-            self.last_peer = peer
-            self.last_time = time.time()
 
     def start(self):
         if os.name != "nt":
@@ -311,7 +303,3 @@ class FtpServer:
             except OSError:
                 pass
             self.srv = None
-
-    @property
-    def running(self):
-        return self.srv is not None

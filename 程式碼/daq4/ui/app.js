@@ -268,8 +268,8 @@
     $('#btnStart').disabled = !s.want_connected; $('#btnStop').disabled = !(s.recording || {}).collecting;
     updateHeaderOrder(s, con);
     var rc = s.recording || {};
-    pressedState('#btnStart', rc.collecting && !rc.stopping);
-    pressedState('#btnStop', rc.stopping);
+    pressedState('#btnStart', rc.collecting);
+    pressedState('#btnStop', false);   // 按下的亮燈時間到了要熄掉
     var ai = s.aoi_io || {}, acon = S.aoiCon;
     aoiCheckState(acon && ai.start_btn);
     $('#lgSpeed').textContent = (s.chart || {}).live == null ? '-' : Number(s.chart.live).toFixed(1);
@@ -335,10 +335,10 @@
     $('#cDiff').textContent = (ch.cur !== null && ch.last !== null) ? signed(parseFloat(fmtNum(cv(ch.last), S.cdec)) - parseFloat(fmtNum(cv(ch.cur), S.cdec)), S.cdec) : '-';
     $('#cLive').textContent = '本次採樣值（每筆更新）　即時值 ' + (con && ch.live !== null ? fmtNum(cv(ch.live), S.cdec) : '-');
     var rec = s.recording, cf = $('#chartFile');
-    var stTxt2 = rec.stopping ? '存檔中…' : (rec.collecting ? '採樣中' : '已停止　可拖拉回看、匯出');
-    cf.textContent = rec.name ? (rec.name + '　' + stTxt2) : (rec.collecting ? (rec.stopping ? stTxt2 : '採集中，等待第一筆') :
+    var stTxt2 = rec.collecting ? '採樣中' : '已停止　可拖拉回看、匯出';
+    cf.textContent = rec.name ? (rec.name + '　' + stTxt2) : (rec.collecting ? '採集中，等待第一筆' :
       ((s.last_saved && S.points.length) ? (s.last_saved.name + '　已停止　可拖拉回看、匯出') : (S.points.length ? '已停止' : '')));
-    cf.className = 'small rstate ' + (rec.collecting ? (rec.stopping ? 'wait' : 'run') : 'stop');
+    cf.className = 'small rstate ' + (rec.collecting ? 'run' : 'stop');
     cf.title = rec.collecting ? '' : '保留上一次的曲線和速度陣列，可拖拉回看；下次按開始時清空';
     $('#chartAxis').textContent = '縱軸 ' + S.ymin + '～' + S.ymax + ' ' + S.unit + (pcs ? '（切換車速：開）' : '') + '　橫軸 秒，每格 = 取樣週期 ' + tickLabel(S.dt, S.dt) + ' 秒';
     if ($('#chartSel').dataset.dev !== (ch.cfg.plc || '') + ':' + ch.cfg.device) fillChartSel(ch.cfg);
@@ -386,7 +386,6 @@
   };
 
   // ---------------------------------------------------------------- 曲線圖
-  var NS = 'http://www.w3.org/2000/svg';
   function drawChart(force) {
     var wrap = $('#chartWrap'), svg = $('#chart');
     if (page() !== 'mon-chart' || !wrap.offsetWidth) return;
@@ -456,7 +455,6 @@
   // ---------------------------------------------------------------- 畫面縮放（右鍵選單）
   var BASE_W = 1440, BASE_H = 900;
   var V = { fit: false, zoom: 1 };
-  function narrow() { return window.innerWidth <= 900 && !V.fit && V.zoom === 1; }
   function curScale() {
     if (V.fit) return Math.max(0.4, Math.min(2, Math.min(window.innerWidth / BASE_W, window.innerHeight / BASE_H)));
     return V.zoom;
@@ -560,9 +558,7 @@
   var NOFAC = '（不分廠）';
   function custById(id) { var r = null; S.ord.customers.forEach(function (c) { if (c.id === id) r = c; }); return r; }
   function facOf(fid) { var r = null; S.ord.customers.forEach(function (c) { (c.factories || []).forEach(function (f) { if (f.id === fid) r = { c: c, f: f }; }); }); return r; }
-  function facName(f) { return f ? f.name : ''; }
   function facLabel(fid) { var x = facOf(fid); return x ? x.c.name + (x.f.name && x.f.name !== NOFAC ? ' ' + x.f.name : '') : ''; }
-  function custLabel(c) { return c ? c.name : ''; }
   function loadOrders() {
     return api('/api/orders').then(function (j) { S.ord = j; S.ordRev = j.rev; fillOrderSel(); renderOrders(); }).catch(function () {});
   }
@@ -612,7 +608,7 @@
     if (k === 'cust') {
       var ql = q.toLowerCase();
       CB.items = S.ord.customers.filter(function (c) { return !ql || c.name.toLowerCase().indexOf(ql) >= 0; })
-        .map(function (c) { var n = 0; c.factories.forEach(function (f) { n += f.versions; }); return { id: c.id, label: c.name, right: c.factories.length + ' 廠', sel: c.id === cur.cid }; });
+        .map(function (c) { return { id: c.id, label: c.name, right: c.factories.length + ' 廠', sel: c.id === cur.cid }; });
       CB.total = S.ord.customers.length; CB.more = false;
       $('#cbFoot').textContent = q ? S.ord.customers.length + ' 個客戶裡找到 ' + CB.items.length + ' 個' : '共 ' + S.ord.customers.length + ' 個客戶';
       cbDraw(); return;
@@ -1196,7 +1192,7 @@
   }
   function devRefreshAll() { $$('input[data-devok]').forEach(function (i) { var sel = i.previousElementSibling, cur = sel.value; devPlcOpts(sel, cur); sel.value = cur || (plcs()[0] || {}).id; devCheckEl(i); }); }
   // 格式檢查（跟伺服器同一套規則，伺服器儲存時會再檢查一次）
-  var MC_BIT = { X: 1, Y: 1, M: 1, L: 1, B: 1, F: 1, SM: 1, SB: 1, S: 1 }, MC_WORD = { D: 1, W: 1, R: 1, ZR: 1, SD: 1, SW: 1, TN: 1, CN: 1 };
+  var MC_BIT = { X: 1, Y: 1, M: 1, L: 1, B: 1, F: 1, SM: 1, SB: 1, S: 1 };
   function devCheck(pid, txt, kind) {
     var p = plcById(pid); if (!p) return '請選 PLC';
     txt = String(txt || '').trim().toUpperCase(); if (!txt) return '';
@@ -1447,7 +1443,7 @@
     var v = function (k) { var e = $('[data-tmv="' + k + '"]'); return e ? parseFloat(e.value) : NaN; };
     var g = function (k) { return parseFloat(($('[data-k="' + k + '"]') || {}).value); };
     var s = S.last || {}, ch = s.chart || {}, sp = s.speed || {}, lin = ch.live, circ = sp.circ || 953;
-    var pcs = lin != null ? lin * 1000 / circ : null, mmPerMs = lin != null ? lin / 60 : null;  // m/min → mm/ms
+    var pcs = lin != null ? lin * 1000 / circ : null;
     var ex = s.extras || {}, fl = ex.flap || {}, au = $('[data-k="timing.auto"]').checked, side = $('[data-k="timing.cam_side"]').value === 'short' ? [16, 888] : [22, 1184];
     var h = g('timing.cam_h'), ov = g('timing.overlap'), hOk = h >= 50 && h <= 3000; if (isNaN(ov)) ov = 10;
     if (au && hOk) {      // 跟 core.auto_timing 同一個算法：IV4-G500CA 視野按高度直線推算
@@ -1560,14 +1556,14 @@
   // ---- 機台異常設定
   function plcName(id) { var p = plcById(id); return p ? p.name : id; }
   function renderAlarmSet(c) {
-    var a = c.alarm || {}, ro = lvl('alarm.list') < 2, dis = ro ? ' disabled' : '';
+    var a = c.alarm || {}, ro = lvl('alarm.list') < 2;
     S.alSrc = JSON.parse(JSON.stringify(a.sources || [])); S.alList = JSON.parse(JSON.stringify(a.list || [])); S.alRst = JSON.parse(JSON.stringify(a.resets || []));
     while (S.alRst.length < 3) S.alRst.push({ on: false, name: '', dev: '', ms: 500 });
     drawSrc(); drawAlList(); drawRst();
     $('#btnSrcAdd').disabled = $('#btnAlAdd').disabled = $('#btnAlImport').disabled = ro;
   }
   function drawSrc() {
-    var ro = lvl('alarm.list') < 2, dis = ro ? ' disabled' : '';
+    var dis = lvl('alarm.list') < 2 ? ' disabled' : '';
     $('#srcBody').innerHTML = S.alSrc.map(function (x, i) {
       return '<tr><td><input type="checkbox" data-sr="' + i + '" data-sf="on"' + (x.on !== false ? ' checked' : '') + dis + '></td><td><input class="in up" data-srdev="' + i + '" data-dev="' + (x.mode === 'code' ? 'word' : 'bit') + '" style="width:90px"' + dis + '></td>' +
         '<td><select class="in fitw" data-sr="' + i + '" data-sf="mode"' + dis + '><option value="bits"' + (x.mode !== 'code' ? ' selected' : '') + '>位元區塊</option><option value="code"' + (x.mode === 'code' ? ' selected' : '') + '>異常碼（字）</option></select></td>' +
@@ -1687,7 +1683,6 @@
       c.aoi.lamp_names = {}; c.aoi.lamp_colors = {};
       $$('[data-lname]').forEach(function (e) { c.aoi.lamp_names[e.getAttribute('data-lname')] = e.value.trim(); });
       $$('[data-lcol]').forEach(function (e) { c.aoi.lamp_colors[e.getAttribute('data-lcol')] = e.value; });
-      delete c.aoi.position;
     }
     return c;
   }
@@ -1952,7 +1947,7 @@
     if (pg === 'aoi-ng' && a.snap.ng_count !== S.ngCount && (!S.ngFolder || (a.snap.batch && S.ngFolder === a.snap.batch.name))) { S.ngCount = a.snap.ng_count; loadNg(true); }
   }
   function renderHome(s, a) {
-    var sn = a.snap, b = sn.batch_counts, t = sn.totals, sh = (s.extras || {}).shift || {}, sc = sh.c || {}, dc = sh.day_c || {};
+    var sn = a.snap, b = sn.batch_counts, sh = (s.extras || {}).shift || {}, sc = sh.c || {}, dc = sh.day_c || {};
     $('#cBOk').textContent = fmtInt(b.ok); $('#cBNg').textContent = fmtInt(b.ng); $('#cBSeq').textContent = fmtInt(b.seq || 0); $('#cBMiss').textContent = fmtInt(b.miss || 0);
     $('#cBAll').textContent = fmtInt((b.ok || 0) + (b.ng || 0) + (b.seq || 0) + (b.miss || 0)); $('#cSAll').textContent = fmtInt((sc.sheets || 0) + (sc.miss || 0)); $('#cTAll').textContent = fmtInt((dc.sheets || 0) + (dc.miss || 0));
     $('#cBRate').textContent = rate(b.ok + (b.seq || 0), b.ng);
@@ -2010,7 +2005,7 @@
     $('#phNgShotPrev').disabled = !ngIdx.some(function (i) { return i < S.phIdx; });
     $('#phNgShotNext').disabled = !ngIdx.some(function (i) { return i > S.phIdx; });
     drawRejudge(sh, sn);
-    drawSeq(sh);
+
   }
   function drawRejudge(sh, sn) {
     var live = !!(sh && sh.sid !== null && sh.sid !== undefined && sh.photos.length && sn && sn.batch && (!sh.folder || sh.folder === sn.batch.name));
@@ -2021,18 +2016,6 @@
     $('#rjOk').disabled = !live || sh.manual === 'OK' || (!sh.manual && sh.judge === 'OK' && !sh.seq_err);
     $('#rjNg').disabled = !live || sh.judge === 'NG';
     $('#rjBack').disabled = !live || !sh.manual;
-  }
-  function drawSeq(sh) {
-    var order = sh && sh.order ? sh.order : [];
-    $('#seqCard').hidden = !(meFeat('position') && order.length);
-    if ($('#seqCard').hidden) return;
-    $('#seqWant').textContent = '應為 ' + order.join(' → ');
-    var got = sh.photos.length;
-    $('#seqSteps').innerHTML = order.map(function (nm, i) {
-      var cls = sh.seq_err ? (i < got ? 'bad' : '') : (i < got ? 'ok' : '');
-      return '<span class="' + cls + '">' + esc(nm) + (i < got ? (sh.seq_err ? ' ✗' : ' ✓') : ' …') + '</span>';
-    }).join('');
-    $('#seqMsg').innerHTML = sh.seq_err ? '<b style="color:#c62828">順序異常：' + esc(sh.seq_err) + '</b>' : '<span class="muted">順序不對時，這張紙標成「順序異常」並亮 ALARM 燈，不算 OK。</span>';
   }
   function rejudge(j) {
     var sh = S.shown; if (!sh || sh.sid === null || sh.sid === undefined) return;
@@ -2097,12 +2080,11 @@
     }).then(function (d) {
       var head = d.head || S.tags.map(function (t) { return t.name + '(' + t.device + ')'; });
       $('#ngInfo').textContent = 'NG 紙張 ' + d.rows.length + ' 張 · 每筆帶入 NG 當下的數據採樣值';
-      var pos = feat('position'), pc = pos ? 2 : 0;
-      $('#ngHead').innerHTML = '<tr><th>時間</th><th>照片</th><th>紙張序號</th><th>照片數</th><th>NG 照片</th>' + (pos ? '<th>NG 位置</th><th>順序檢查</th>' : '') + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>';
+      $('#ngHead').innerHTML = '<tr><th>時間</th><th>照片</th><th>紙張序號</th><th>照片數</th><th>NG 照片</th>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>';
       $('#ngBody').innerHTML = d.rows.length ? d.rows.slice().reverse().map(function (r) {
-        return '<tr><td>' + esc(r.time) + '</td><td><button class="btn plain small" data-ngv="' + r.seq + '">看照片</button></td><td class="mono">' + (r.no === null ? '#' + r.seq : fmtInt(r.no)) + '</td><td>' + r.photos + '</td><td style="color:#b4372f;font-weight:700">' + r.ng_photos + '</td>' + (pos ? '<td>' + esc(r.pos || '') + '</td><td' + (r.seq_err ? ' style="color:#b4372f"' : '') + '>' + esc(r.seq_err || '正常') + '</td>' : '') +
+        return '<tr><td>' + esc(r.time) + '</td><td><button class="btn plain small" data-ngv="' + r.seq + '">看照片</button></td><td class="mono">' + (r.no === null ? '#' + r.seq : fmtInt(r.no)) + '</td><td>' + r.photos + '</td><td style="color:#b4372f;font-weight:700">' + r.ng_photos + '</td>' +
           r.values.map(function (v) { return '<td class="mono">' + esc(v) + '</td>'; }).join('') + '</tr>';
-      }).join('') : '<tr><td colspan="' + (5 + pc + head.length) + '" class="muted">這個資料夾沒有 NG 紙張</td></tr>';
+      }).join('') : '<tr><td colspan="' + (5 + head.length) + '" class="muted">這個資料夾沒有 NG 紙張</td></tr>';
       $$('[data-ngv]').forEach(function (b) { b.onclick = function () { viewSheet(d.folder, +b.getAttribute('data-ngv')); }; });
     }).catch(function (e) { if (!quiet) toast(e.message, true); });
   }
@@ -2374,7 +2356,7 @@
   function setNeedsSave(sub) {
     if (sub === 'alarm') return lvl('alarm.list') >= 2 || lvl('alarm.reset') >= 2;
     if (sub === 'aoi') return lvl('aoi.dev') >= 2 || lvl('aoi.timing') >= 2 || lvl('aoi.tools') >= 2;
-    if (sub === 'pub') return lvl('data.file') >= 2 || lvl('prod.delay') >= 2 || !!(S.me.can || {}).features || lvl('prod.shift') >= 2 || lvl('data.backup') >= 2 || (meFeat('oee') && lvl('prod.oee') >= 2) ||
+    if (sub === 'pub') return lvl('data.file') >= 2 || !!(S.me.can || {}).features || lvl('prod.shift') >= 2 || lvl('data.backup') >= 2 || (meFeat('oee') && lvl('prod.oee') >= 2) ||
       (meFeat('reject') && lvl('prod.reject') >= 2) || (meFeat('downtime') && lvl('prod.stop') >= 2) || (meFeat('report') && lvl('data.report') >= 2);
     if (sub === 'notify') return lvl('feat.notify') >= 2;
     if (sub === 'fac') return false;
@@ -2811,7 +2793,7 @@
     S.dtReasons.push(v); $('#dtNew').value = ''; renderReasons();
   };
   var COND_LABEL = { plc_down: ['PLC 斷線', '超過', '秒'], aoi_down: ['AOI 斷線', '超過', '秒'], alarm_lamp: ['異常燈亮', '', ''], stop_long: ['停機過久', '超過', '分鐘'],
-    consec_ng: ['連續 NG', '依剔除與警報設定', ''], ng_rate: ['NG 率過高', '依剔除與警報設定', ''], seq_err: ['順序異常', '', ''], reject: ['整捆剔除', '', ''],
+    consec_ng: ['連續 NG', '依剔除與警報設定', ''], ng_rate: ['NG 率過高', '依剔除與警報設定', ''], seq_err: ['未檢查', '照片少張或無法判定', ''], reject: ['整捆剔除', '', ''],
     disk_low: ['硬碟空間不足', '剩餘少於', 'GB'], aoi_delete: ['AOI 自動刪除舊資料', '', ''], batch_end: ['一批結束摘要', '附報告摘要', ''], shift: ['班別摘要', '時間', '（例 08:00,20:00）'] };
   function renderConds() {
     var ro = lvl('feat.notify') < 2, keys = Object.keys(COND_LABEL).filter(function (k) { return S.nConds[k]; });

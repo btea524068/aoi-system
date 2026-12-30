@@ -125,7 +125,6 @@ def _today():
 
 
 NO_FACTORY = "（不分廠）"
-SORTS = ("new", "old", "az")
 PAGE = 30
 
 
@@ -413,33 +412,6 @@ class OrderBook:
         with self.lock:
             c, f = self._fac_any(fid)
             return (customer_label(c, f) + (" " + ver if ver else "")).strip() if f else ""
-
-    def customers(self, q=""):
-        """客戶清單（含廠數、版號數），q＝打字搜尋"""
-        q = str(q or "").strip().lower()
-        with self.lock:
-            out = []
-            for c in self.data["customers"]:
-                if q and q not in c["name"].lower():
-                    continue
-                out.append({"id": c["id"], "name": c["name"], "note": c["note"], "created": c["created"],
-                            "factories": len(c["factories"]), "versions": sum(len(f["versions"]) for f in c["factories"])})
-            return out
-
-    def factories(self, cid, q=""):
-        q = str(q or "").strip().lower()
-        with self.lock:
-            c = self._cust(str(cid or ""))
-            if c is None:
-                return []
-            out = []
-            for f in c["factories"]:
-                if q and q not in f["name"].lower():
-                    continue
-                last = max([v.get("created", "") for v in f["versions"]] or [""])
-                out.append({"id": f["id"], "name": f["name"], "versions": len(f["versions"]), "last": last[:10],
-                            "photo_name": dict(f.get("photo_name") or {"mode": "default"})})
-            return out
 
     def versions(self, fid, q="", sort="new", offset=0, limit=PAGE):
         """版號清單：sort＝new（存入時間新→舊）／old／az；先給 limit 個，往下捲再拿 offset 之後的"""

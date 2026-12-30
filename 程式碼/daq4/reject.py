@@ -7,7 +7,7 @@
   總捆數變回 0（或變小）＝不管誤按、換單、換班，這批存檔、另開新批（只換捆的記錄）。
 AOI 判完的紙先排進「路上」的佇列；糊箱機計數每 +1 就從佇列前面拿一張 → 知道它是第幾捆的第幾張。
 路上幾張紙 ＝ AOI 到計數光電距離 ÷（紙幅＋紙間隙），畫面顯示用；佇列自然就是路上的紙。
-警報：連續 NG、最近 N 張 NG 率、未檢查／順序異常 → 警報輸出 ON（保持），可要求停機；按「警報復歸」才 OFF。
+警報：連續 NG、最近 N 張 NG 率、未檢查 → 警報輸出 ON（保持），可要求停機；按「警報復歸」才 OFF。
 
 兩種模式（v4.4.4，run_mode）：
   solo 單機：不算捆數，只有警報，另外列出最近有問題的紙。
@@ -22,7 +22,7 @@ from collections import deque
 
 
 def default_reject():
-    return {"bundle_size": 100, "whole_bundle": True, "consec_ng": 5, "rate_n": 500, "rate_pct": 3.0,
+    return {"consec_ng": 5, "rate_n": 500, "rate_pct": 3.0,
             "stop_on_alarm": False, "action": "reject"}
 
 
@@ -186,7 +186,7 @@ class RejectTracker:
             self._raise(alarm_new[0], alarm_new[1])
 
     def seq_alarm(self, text):
-        """AOI「未檢查」或順序異常要亮警報"""
+        """AOI「未檢查」要亮警報"""
         with self.lock:
             if self.alarm is not None:
                 return
@@ -221,7 +221,7 @@ class RejectTracker:
     def _close_locked(self, end):
         b = self.bundle
         c = self._cfg()
-        act = c.get("action", "reject" if c.get("whole_bundle", True) else "alarm")
+        act = c.get("action", "reject")
         rej = bool(b["ng"]) and act == "reject"
         row = {"no": b["no"], "first": b["first"], "last": b["last"], "count": b["count"], "size": b.get("size"),
                "ng": b["ng"], "ng_at": list(b["ng_at"]), "end": end,

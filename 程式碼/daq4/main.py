@@ -2,7 +2,6 @@
 """AOI生產優化系統 主程式：WebView2 視窗（沒有 WebView2 時改用預設瀏覽器）"""
 import os
 import sys
-import shutil
 import logging
 import threading
 import traceback

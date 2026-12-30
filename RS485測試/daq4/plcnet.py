@@ -28,8 +28,6 @@ PROTOS = {
     "mbrtu": "MODBUS/RTU（RS-485／RS-232）",
 }
 MODELS = {"iqr": "三菱 iQ-R（R04EN 等）", "fx5": "三菱 FX5U／FX5UC", "modbus": "MODBUS（其他廠牌）"}
-MODEL_SHORT = {"iqr": "三菱 R04EN", "fx5": "三菱 FX5U", "modbus": "MODBUS"}
-MC_PROTOS = ("slmp", "slmpu", "mc1e", "mc4c", "mc1c")
 MB_PROTOS = ("mbtcp", "mbrtu")
 SERIAL_PROTOS = ("mc4c", "mc1c", "mbrtu")
 MODEL_PROTOS = {"iqr": ("slmp", "slmpu", "mbtcp", "mc1e", "mc4c", "mc1c"), "fx5": ("slmp", "slmpu", "mbtcp", "mc1e", "mc4c", "mc1c"),
@@ -59,11 +57,6 @@ def plc_defaults(p):
     return d
 
 
-def plc_label(p):
-    """選單上只顯示名稱；表格用「名稱（機種）」"""
-    return "%s（%s）" % (p.get("name", ""), MODEL_SHORT.get(p.get("model"), ""))
-
-
 # ------------------------------------------------------------------ 軟元件規格
 # 名稱: (位元?, 進位（None＝依機種）, 只讀?, 3E 二進位碼, 1E 碼, ASCII 碼)
 MC_DEVS = {
@@ -87,7 +80,6 @@ IQR_MAX = {"X": 12288, "Y": 12288, "SM": 4096, "SD": 4096, "ZR": 1 << 24}
 IQR_DEFAULT_MAX = 1 << 20
 # 1C（A 相容）只支援部分軟元件，名稱固定 1 個字母
 MC1C_DEVS = ("X", "Y", "M", "L", "F", "B", "D", "W", "R", "TS", "TN", "CS", "CN")
-MC1E_DEVS = tuple(k for k, v in MC_DEVS.items() if v[4] is not None)
 
 
 class DevError(ValueError):
@@ -359,10 +351,6 @@ class TcpLink:
                 raise CommError("PLC 關閉了連線")
             buf += c
         return buf
-
-    def flush(self):
-        pass
-
 
 class UdpLink(TcpLink):
     """SLMP 走 UDP：一問一答，每個回應是一個封包"""
@@ -696,7 +684,7 @@ class Mc4cClient:
         return "F8%02X00FF03FF0000" % self.station
 
     # --- ASCII（格式 1、4）
-    def _req_ascii(self, body, want_data):
+    def _req_ascii(self, body):
         txt = (self._route() + body).encode()
         frame = bytes([ENQ]) + txt + (_sum2(txt) if self.use_sum else b"")
         if self.frame == 4:
@@ -786,7 +774,7 @@ class Mc4cClient:
             return list(struct.unpack("<%dH" % count, d[:count * 2]))
         body = "0401%s%s%s%04X" % ("0001" if is_bit else "0000", MC_DEVS[space][5],
                                    _ascii_devnum(space, start, self.model, 6), count)
-        d = self._req_ascii(body, True).decode("ascii")
+        d = self._req_ascii(body).decode("ascii")
         if is_bit:
             return [1 if c == "1" else 0 for c in d[:count]]
         return [int(d[i * 4:i * 4 + 4], 16) for i in range(count)]
@@ -798,7 +786,7 @@ class Mc4cClient:
             return
         body = "14010001%s%s%04X%s" % (MC_DEVS[space][5], _ascii_devnum(space, addr, self.model, 6), len(vals),
                                      "".join("1" if v else "0" for v in vals))
-        self._req_ascii(body, False)
+        self._req_ascii(body)
 
     def write_words(self, space, addr, regs):
         if self.frame == 5:
@@ -807,7 +795,7 @@ class Mc4cClient:
             return
         body = "14010000%s%s%04X%s" % (MC_DEVS[space][5], _ascii_devnum(space, addr, self.model, 6), len(regs),
                                      "".join("%04X" % (r & 0xFFFF) for r in regs))
-        self._req_ascii(body, False)
+        self._req_ascii(body)
 
 
 class Mc1cClient:
@@ -1069,12 +1057,6 @@ class PlcPool:
             for w in self.workers.values():
                 w.stop()
             self.workers = keep
-
-    def connect_one(self, pid, on=True):
-        w = self.workers.get(pid)
-        if w:
-            w.want = on
-            w.retry_now()
 
     def data(self):
         return {pid: w.data for pid, w in self.workers.items() if w.data is not None and w.state == "已連線"}

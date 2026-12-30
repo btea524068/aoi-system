@@ -1,6 +1,8 @@
 import sys,os,json,tempfile
 sys.path.insert(0,os.environ.get("DAQ4","/home/claude/daq4"))
 import orders
+custs=lambda o: o.snapshot()["customers"]
+facs=lambda o,c: next(x for x in o.snapshot()["customers"] if x["id"]==c)["factories"]
 ok=0
 def check(c,msg):
     global ok
@@ -15,14 +17,14 @@ old={"customers":[
 json.dump(old,open(p,"w"),ensure_ascii=False)
 ev=[]
 ob=orders.OrderBook(p,lambda m,c="": ev.append(m))
-cs=ob.customers()
-check(len(cs)==2 and cs[0]["name"]=="正隆紙業" and cs[0]["factories"]==2 and cs[0]["versions"]==3,"同名客戶合併：正隆紙業 2 廠 3 版號")
-check(ob.factories(cs[1]["id"])[0]["name"]==orders.NO_FACTORY,"沒填廠 →（不分廠）")
+cs=custs(ob)
+check(len(cs)==2 and cs[0]["name"]=="正隆紙業" and len(cs[0]["factories"])==2 and sum(f["versions"] for f in cs[0]["factories"])==3,"同名客戶合併：正隆紙業 2 廠 3 版號")
+check(facs(ob, cs[1]["id"])[0]["name"]==orders.NO_FACTORY,"沒填廠 →（不分廠）")
 cur=ob.current()
 check(cur["customer"]=="正隆紙業" and cur["factory"]=="桃園廠" and cur["version"]=="B2","目前選用跟著升級 %s"%cur)
-fs=ob.factories(cs[0]["id"]); fm=[f for f in fs if f["name"]=="苗栗廠"][0]
+fs=facs(ob, cs[0]["id"]); fm=[f for f in fs if f["name"]=="苗栗廠"][0]
 check(ob.get_recipe(fm["id"],"A1")["program"]==3,"配方跟著廠＋版號")
-check(fm["photo_name"]["prefix"]=="正隆","照片檔名綁到廠")
+check(fm["photo_name"].get("prefix")=="正隆","照片檔名綁到廠")
 check(os.path.exists(p+".v42.bak") and any("升級" in m for m in ev),"原檔另存 .v42.bak、寫事件")
 ob2=orders.OrderBook(p)
 check(ob2.current()==cur,"重開後一樣")

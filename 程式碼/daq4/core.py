@@ -41,7 +41,7 @@ import sheetmap
 malarm_mod = machalarm
 
 APP_NAME = "AOI生產優化系統"
-APP_VERSION = "4.4.8"  # 版本號只改這裡（檔名、畫面、更新紀錄都跟著它）
+APP_VERSION = "4.4.9"  # 版本號只改這裡（檔名、畫面、更新紀錄都跟著它）
 try:
     from build_info import BUILD_DATE  # build.py 打包時寫入
 except ImportError:
@@ -112,9 +112,6 @@ TYPE_LABELS = {"float32": "單精度浮點數", "int16": "16位元整數", "uint
                "int32": "32位元整數", "uint32": "32位元無號整數", "bit": "位元 ON/OFF"}
 TYPE_ORDER = ["float32", "int16", "uint16", "int32", "uint32", "bit"]
 WORD_TYPES = ["float32", "int16", "uint16", "int32", "uint32"]
-LABEL_TO_TYPE = {v: k for k, v in TYPE_LABELS.items()}
-BIT_TABLES = ("coil", "input")
-WORD_TABLES = ("holding",)
 
 # 指示燈與按鈕
 IO_ITEMS = [
@@ -164,14 +161,9 @@ def default_config():
         "device_map": [dict(d) for d in DEFAULT_DEVICE_MAP],
         "ui": {"log_open": True, "view_fit": False, "view_zoom": 1.0, "speed_pcs": True},
         "ftp": {"enabled": True, "port": 21, "user": "iv4", "password": "iv4"},
-        "iv4": {"ip": "192.168.3.20", "port": 8500, "auto_result": True},
+        "iv4": {"ip": "192.168.3.20", "port": 8500},
         "aoi": dict({k: d for k, _, d, _ in AOI_IO}, folder="AOI影像", name="一號機",
-                    save_mode="all", capacity_gb=500, over_action="delete",
-                    judge="filename", delay_ms=0, ftp_ng_only=False,
-                    position={"enabled": False, "shots": 3, "action": "alarm",
-                              "masters": [{"master": 0, "order": 1, "name": "前角"},
-                                          {"master": 1, "order": 2, "name": "糊面"},
-                                          {"master": 2, "order": 3, "name": "後角"}]}),
+                    save_mode="all", capacity_gb=500, over_action="delete"),
         "run_mode": "solo",      # solo 單機（只連 AOI 這台、不算捆數）；link 連線（讀其他 PLC 來算）
         "reject": reject_mod.default_reject(),
         "reject_dev": reject_mod.default_reject_dev(),
@@ -260,6 +252,11 @@ def merge_config(loaded, notes=None):
         if isinstance(base["timing"]["items"].get("flap_len"), dict):
             base["timing"]["items"]["flap_len"]["value"] = None
     base["reject_dev"].pop("source", None)
+    for k in ("judge", "delay_ms", "ftp_ng_only", "position"):      # v4.4.9 拿掉：每張紙紀錄對位用不到
+        base["aoi"].pop(k, None)
+    base["iv4"].pop("auto_result", None)
+    for k in ("bundle_size", "whole_bundle"):
+        base["reject"].pop(k, None)
     more = []
     if loaded and "run_mode" not in loaded:      # v4.4.3 以前：有在用別台 PLC 的就是連線模式，原本讀的都照讀
         own = own_plc(base)
@@ -362,13 +359,10 @@ def migrate_v442(cfg):
         notes.append("拿掉沒用到的功能：資料夾開始／結束信號、紙張計數與歸零、漏觸發計數、BUSY／NG／啟動燈（其他位址都沒有動）")
     if not plcnet.split_dev(str(cfg["timing"].get("log_dev") or ""))[1]:
         cfg["timing"]["log_dev"] = "aoi:D1100"
-        cfg["iv4"]["auto_result"] = True
-        notes.append("每張紙紀錄原本空白，先填 AOI・D1100，判定結果改成 IV4 自動傳送")
+        notes.append("每張紙紀錄原本空白，先填 AOI・D1100")
     return notes
 
 
-TOOL_NAMES = [("01", "M_Area 糊面"), ("02", "F_Edge 前邊緣"), ("03", "F_Area 前面積"), ("04", "B_Edge 後邊緣"),
-              ("05", "B_Area 後面積")]
 
 
 def default_tools():
@@ -468,19 +462,6 @@ class DeviceMap:
             raise ValueError("%s：軟元件 %s 沒有 MODBUS 分配（請在 GX Works3 設定並在『進階：MODBUS 軟元件分配』加入）" % (t, m.group(1)))
         raise ValueError("無法解析軟元件 %s" % t)
 
-    def range_end(self, dev):
-        r = self.rows[dev]
-        return r["start"] + r["count"]
-
-    def format_number(self, dev, num):
-        b = self.rows[dev]["base"]
-        if b == "oct":
-            return dev + "%o" % num
-        if b == "hex":
-            return dev + "%X" % num
-        return dev + "%d" % num
-
-
 def sanitize_prefix(s):
     s = re.sub(r'[\\/:*?"<>|\r\n\t]', "_", str(s)).strip().strip(".")
     return s or "記錄"
@@ -519,8 +500,6 @@ class CompiledConfig:
                     raise ValueError
             except (TypeError, ValueError):
                 errors.append("%s 需為 %d~%d 的整數" % (label, lo, hi))
-        self.signals = {}
-        self.timer = {}
         # 車速
         sp = cfg.get("speed", {})
         self.speed_set = None
@@ -591,15 +570,6 @@ class CompiledConfig:
                 self.aoi[key] = _point(dm, a.get(key, ""), "bit", label, write=(rw == "write"))
             except ValueError as e:
                 errors.append("AOI %s：%s" % (label.split("（")[0], e))
-        self.sheet = None
-        if str(a.get("sheet_count", "") or "").strip():      # 舊方法（沒有每張紙紀錄的 PLC），畫面上不開放
-            try:
-                st = a.get("sheet_type", "uint16")
-                if st not in SHEET_TYPES:
-                    raise ValueError("格式錯誤")
-                self.sheet = _point(dm, a.get("sheet_count", ""), st, "紙張計數")
-            except ValueError as e:
-                errors.append("AOI 紙張計數：%s" % e)
         if len(self.aoi) == len(AOI_IO) and (self.aoi["start_btn"]["plc"], self.aoi["start_btn"]["device"]) == (self.aoi["stop_btn"]["plc"], self.aoi["stop_btn"]["device"]):
             errors.append("AOI 開始檢查與停止檢查不可用同一個軟元件")
         if not str(a.get("folder", "")).strip():
@@ -614,12 +584,6 @@ class CompiledConfig:
                 raise ValueError
         except (TypeError, ValueError):
             errors.append("AOI 總容量上限需為 1～100000 GB")
-        try:
-            dl = int(a.get("delay_ms", 0))
-            if not 0 <= dl <= 10000:
-                raise ValueError
-        except (TypeError, ValueError):
-            errors.append("照片傳送延遲補償需為 0～10000 毫秒")
         f2 = cfg.get("ftp", {})
         try:
             fp = int(f2.get("port", 21))
@@ -704,34 +668,9 @@ class CompiledConfig:
                 note("⚠ " + what, p)      # 單機一定要用到的，要改成 AOI 這台
 
     def _compile_extras(self, cfg, dm, errors):
-        """步驟 3～6：位置辨識、剔除與警報、停機、報告、通知的檢查"""
-        a = cfg.get("aoi", {})
-        pos = a.get("position") or {}
-        try:
-            shots = int(pos.get("shots", 3))
-            if not 1 <= shots <= 16:
-                raise ValueError("每張紙拍攝張數需為 1～16")
-            if pos.get("action", "alarm") not in ("alarm", "mark"):
-                raise ValueError("順序不對時的動作設定錯誤")
-            seen, orders = set(), set()
-            for m in pos.get("masters") or []:
-                mn, od = int(m.get("master")), int(m.get("order"))
-                if not 0 <= mn <= 99:
-                    raise ValueError("基準編號需為 0～99")
-                if mn in seen:
-                    raise ValueError("基準編號 %02d 重複" % mn)
-                if not 1 <= od <= shots:
-                    raise ValueError("拍攝順序需為 1～%d" % shots)
-                if od in orders:
-                    raise ValueError("拍攝順序 %d 重複" % od)
-                if not str(m.get("name", "")).strip():
-                    raise ValueError("位置名稱不可空白")
-                seen.add(mn)
-                orders.add(od)
-        except (ValueError, TypeError) as e:
-            errors.append("位置辨識：%s" % e)
+        """步驟 3～6：剔除與警報、停機、報告、通知的檢查"""
         r = cfg.get("reject", {})
-        for key, lo, hi, label in (("bundle_size", 1, 100000, "一捆張數"), ("consec_ng", 0, 10000, "連續 NG 張數"),
+        for key, lo, hi, label in (("consec_ng", 0, 10000, "連續 NG 張數"),
                                    ("rate_n", 10, 100000, "NG 率計算張數")):
             try:
                 v = int(r.get(key))
@@ -832,7 +771,7 @@ class CompiledConfig:
                 self.shotlog["nregs"] = sheetmap.WORDS
             except ValueError as ex:
                 errors.append("每張紙紀錄區塊：%s" % ex)
-        elif self.sheet is None:
+        else:
             errors.append("拍照時機 每張紙紀錄：軟元件空白，軟體會分不出每一張紙（預設 AOI・D1100）")
         # 線速度校正係數
         self.lsgain = None
@@ -890,8 +829,6 @@ class CompiledConfig:
         if self.speed_set:
             pts.append(self.speed_set)
         pts += list(self.aoi.values())
-        if self.sheet:
-            pts.append(self.sheet)
         pts += list(self.reject_in.values())
         pts += list(self.alarm_src)
         pts += [p for p in self.timing.values() if p]
@@ -903,126 +840,9 @@ class CompiledConfig:
             pts.append(self.shotlog)
         return pts
 
-    def _build_plan(self):
-        groups = {}
-        for p in self.all_points():
-            g = groups.setdefault((p["table"], p["dev"]), set())
-            for k in range(p["nregs"]):
-                g.add(p["addr"] + k)
-        blocks = []
-        for (table, dev), addrs in sorted(groups.items()):
-            is_reg = table in WORD_TABLES
-            limit = 125 if is_reg else 2000
-            gap = 32 if is_reg else 256
-            s = sorted(addrs)
-            start = end = s[0]
-            for a in s[1:]:
-                if a - end <= gap and a - start + 1 <= limit:
-                    end = a
-                else:
-                    blocks.append((table, start, end - start + 1))
-                    start = end = a
-            blocks.append((table, start, end - start + 1))
-        return blocks
-
-
 # ---------------------------------------------------------------- MODBUS TCP
-class ModbusError(Exception):
-    pass
 
 
-EXC_TEXT = {1: "不支援的功能碼", 2: "位址未分配（請檢查 PLC 的 MODBUS 軟元件分配）", 3: "資料數量錯誤",
-            4: "PLC 處理錯誤", 6: "PLC 忙碌中"}
-
-
-class ModbusTcpClient:
-    def __init__(self, host, port, unit, timeout):
-        self.host, self.port, self.unit, self.timeout = host, port, unit, timeout
-        self.sock = None
-        self.tid = 0
-
-    def connect(self):
-        self.close()
-        s = socket.create_connection((self.host, self.port), timeout=self.timeout)
-        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        s.settimeout(self.timeout)
-        self.sock = s
-
-    def close(self):
-        if self.sock is not None:
-            try:
-                self.sock.close()
-            except OSError:
-                pass
-        self.sock = None
-
-    def _recv_exact(self, n):
-        buf = b""
-        while len(buf) < n:
-            chunk = self.sock.recv(n - len(buf))
-            if not chunk:
-                raise ConnectionError("PLC 關閉了連線")
-            buf += chunk
-        return buf
-
-    def _request(self, fc, payload):
-        self.tid = (self.tid + 1) & 0xFFFF
-        pdu = bytes([fc]) + payload
-        self.sock.sendall(struct.pack(">HHHB", self.tid, 0, len(pdu) + 1, self.unit) + pdu)
-        while True:
-            tid, proto, length, unit = struct.unpack(">HHHB", self._recv_exact(7))
-            if length < 2 or length > 260:
-                raise ConnectionError("收到錯誤的 MODBUS 封包長度")
-            body = self._recv_exact(length - 1)
-            if tid == self.tid:
-                break
-        if body[0] == (fc | 0x80):
-            code = body[1] if len(body) > 1 else 0
-            raise ModbusError("MODBUS 例外 %d：%s" % (code, EXC_TEXT.get(code, "未知錯誤")))
-        if body[0] != fc:
-            raise ConnectionError("回應功能碼不符")
-        return body
-
-    def read_bits(self, fc, addr, count):
-        body = self._request(fc, struct.pack(">HH", addr, count))
-        nbytes = body[1]
-        data = body[2:2 + nbytes]
-        if nbytes < (count + 7) // 8 or len(data) < nbytes:
-            raise ConnectionError("位元資料長度不足")
-        return [(data[i >> 3] >> (i & 7)) & 1 for i in range(count)]
-
-    def read_registers(self, fc, addr, count):
-        body = self._request(fc, struct.pack(">HH", addr, count))
-        nbytes = body[1]
-        if nbytes != count * 2 or len(body) < 2 + nbytes:
-            raise ConnectionError("暫存器資料長度不足")
-        return list(struct.unpack(">%dH" % count, body[2:2 + nbytes]))
-
-    def write_coil(self, addr, on):
-        self._request(5, struct.pack(">HH", addr, 0xFF00 if on else 0))
-
-    def write_registers(self, addr, regs):
-        if len(regs) == 1:
-            self._request(6, struct.pack(">HH", addr, regs[0] & 0xFFFF))
-        else:
-            self._request(16, struct.pack(">HHB", addr, len(regs), len(regs) * 2)
-                          + struct.pack(">%dH" % len(regs), *[r & 0xFFFF for r in regs]))
-
-
-FC = {"coil": 1, "input": 2, "holding": 3}
-
-
-def read_plan(client, plan):
-    data = {"coil": {}, "input": {}, "holding": {}}
-    for table, start, count in plan:
-        if table in WORD_TABLES:
-            vals = client.read_registers(FC[table], start, count)
-        else:
-            vals = client.read_bits(FC[table], start, count)
-        d = data[table]
-        for i, v in enumerate(vals):
-            d[start + i] = v
-    return data
 
 
 def decode_point(p, data, word_order=None):
@@ -1100,54 +920,10 @@ def value_of(p, v):
     return x if math.isfinite(x) else None
 
 
-def timer_value(p, raw):
-    """觸發時間：整數格式為隱含小數（100 → 1.00），浮點數直接使用"""
-    if raw is None:
-        return None
-    if p["type"] == "float32":
-        return float(raw) if math.isfinite(raw) else None
-    return raw / (10 ** p["decimals"])
-
-
 def timer_raw(p, seconds):
     if p["type"] == "float32":
         return float(seconds)
     return int(round(float(seconds) * (10 ** p["decimals"])))
-
-
-def format_signed(x, decimals):
-    s = "%.*f" % (decimals, x)
-    if s.startswith("-"):
-        if float(s) == 0:
-            s = s[1:]
-        else:
-            return s
-    return "+" + s
-
-
-# ---------------------------------------------------------------- 曲線圖座標
-def chart_axis(t_last, dt, left_step=None, ngrid=10):
-    """
-    回傳 (left_step, max_left_step)。橫軸固定 ngrid 格，每格 dt 秒。
-    跟隨模式（left_step=None）：最新點落在最右格；不足 ngrid 格時從 0 開始。
-    """
-    if dt <= 0:
-        dt = 1.0
-    n_last = int(math.floor(t_last / dt + 1e-6)) if t_last and t_last > 0 else 0
-    if t_last and t_last / dt - n_last > 1e-6:
-        n_last += 1
-    max_left = max(0, n_last - ngrid)
-    if left_step is None:
-        return max_left, max_left
-    return max(0, min(int(left_step), max_left)), max_left
-
-
-def tick_label(v, dt):
-    if abs(dt - round(dt)) < 1e-9:
-        return "%d" % int(round(v))
-    if abs(dt * 10 - round(dt * 10)) < 1e-9:
-        return "%.1f" % v
-    return "%.2f" % v
 
 
 # ---------------------------------------------------------------- 引擎
@@ -1191,13 +967,10 @@ class Engine:
         self.data = {}
         self.pool = plcnet.PlcPool(self.event)
         self._pool_apply()
-        self.reconnect_flag = False
         self.ops = queue.Queue()
         self._reset_live()
         self.cycle_ms = self.cycle_avg = self.cycle_max = 0.0
         self.poll_count = 0
-        self.error_count = 0
-        self.last_read_time = None
         # 記錄檔
         self.rec_fp = self.rec_writer = self.rec_name = self.rec_tags = None
         self.rec_rows = 0
@@ -1206,9 +979,6 @@ class Engine:
         self.trigger_count = 0
         # 採集中狀態（按開始才進入，存檔後退出；不在採集中時的觸發不記錄）
         self.collecting = False
-        self.stop_deadline = None   # 按停止後等存檔信號的期限（monotonic）
-        self.idle_trig_logged = False
-        self.btn_prev = {"start_btn": None, "stop_btn": None}
         self.speed_set_val = None
         # 曲線
         self.chart_points = []  # [(t 秒, 值)]
@@ -1221,7 +991,6 @@ class Engine:
         self.run_prev = None      # 上一次讀到的檢測啟動（M1）
         self.miss_last = None
         self.end_at = None        # M1 OFF 後，預定結束資料夾的時間（monotonic）
-        self.sheet_raw = None
         self.timed = []  # [(到期 monotonic, op)]
         base = os.path.dirname(os.path.abspath(cfg_path))
         self.base = base
@@ -1324,11 +1093,7 @@ class Engine:
     def _on_iv4_result(self, r):
         if r.get("ptime"):
             self.ptimes.append(int(r["ptime"]))
-        if self.aoi.mapped:
-            self.mapper.on_result(r)  # 對位模式：等 PLC 的紙張紀錄再歸
-            return
-        if not self.aoi.on_result(r["judge"], r.get("values"), r.get("master"), tools=r.get("tools")):
-            pass  # 沒有進行中的資料夾：不記
+        self.mapper.on_result(r)          # 等 PLC 的紙張紀錄再歸到那張紙
 
     def _on_shotlog(self, cc, now):
         """對位模式：讀 PLC 每張紙紀錄 → 對 IV4 判定 → 一張一張結算"""
@@ -1442,12 +1207,7 @@ class Engine:
                 self.rejector.seq_alarm(text)
             return
         if f.get("seq_err"):
-            _, _, _, action = aoi_mod.position_cfg(self.cfg.get("aoi", {}))
-            text = "第 %d 張紙 %s" % (f["seq"], f["seq_err"])
-            if action == "alarm":
-                self.rejector.seq_alarm(text)
-            else:
-                self._notify("seq_err", text)
+            self.rejector.seq_alarm("第 %d 張紙 %s" % (f["seq"], f["seq_err"]))      # 有 NG 又有照片沒判到：也要亮警報
 
     def _on_rejudge(self, batch, seq, judge):
         """人工改判：本班、當日的 OK／NG 一起改（已經換班、換日的不動）"""
@@ -2020,9 +1780,6 @@ class Engine:
     def _reset_live(self):
         self.values = [None] * len(self.cc.tags)
         self.io_state = {k: None for k in self.cc.io}
-        self.sig_state = {"trigger": None, "stop": None}
-        self.prev = {"trigger": None, "stop": None}
-        self.timer_state = {"set": None, "cur": None}
         self.chart_live = None
 
     # ---- 換版前自動備份：程式版本和上次開啟時不同，先把設定檔原樣複製一份
@@ -2113,17 +1870,13 @@ class Engine:
         with self.lock:
             old = self.cfg
             plc_changed = old.get("plcs") != new_cfg.get("plcs") or old["plc"] != new_cfg["plc"]
-            sig_changed = False
             chart_changed = old["chart"] != new_cfg["chart"]
             self._write_config(new_cfg)
             self.cfg = new_cfg
             self.cc = cc
             self.config_error = None
             self.config_version += 1
-            prev = self.prev
             self._reset_live()
-            if not sig_changed:
-                self.prev = prev
             if chart_changed:
                 self.chart_point_cfg = dict(cc.chart)
                 if self.cfg["chart"]["device"] != old["chart"]["device"]:
@@ -2244,9 +1997,6 @@ class Engine:
         self.pool.retry_all()
         self.event("機台連線：立即重試", "連線")
 
-    def _close_client(self):
-        pass
-
     # ---- 寫 PLC（經由那台 PLC 的執行緒）
     def _write_bit(self, p, on):
         if p is None:
@@ -2361,7 +2111,6 @@ class Engine:
                 self.cycle_avg = dt if self.poll_count == 0 else self.cycle_avg * 0.9 + dt * 0.1
                 self.cycle_max = max(self.cycle_max, dt)
                 self.poll_count += 1
-                self.last_read_time = now
             rest = poll_s - (time.monotonic() - t0)
             end = time.monotonic() + max(0.0, rest)
             while self.running and time.monotonic() < end:
@@ -2377,7 +2126,6 @@ class Engine:
             self.event("資料處理出錯，這一次略過，採集繼續：%s" % msg, "異常")
 
     def _process(self, cc, data, now):
-        wo = cc.word_order
         vals = [decode_point(t, data) for t in cc.tags]
         self.values = vals
         self.io_state = {k: (None if decode_point(p, data) is None else bool(decode_point(p, data))) for k, p in cc.io.items()}
@@ -2431,15 +2179,8 @@ class Engine:
                         self.event("AOI 量到的紙距 %.1f mm 跟算出來的 %.1f mm（紙幅＋紙間隙）差 %.0f%%，請確認版號的紙幅" %
                                    (lv, ri2["pitch"], diff * 100), "警告")
         self._flap_tick(cc, data)
-        self.aoi.mapped = cc.shotlog is not None
         if cc.shotlog is not None:
             self._on_shotlog(cc, now)
-        elif cc.sheet is not None:
-            raw = decode_point(cc.sheet, data)
-            self.sheet_raw = int(raw) if raw is not None else None
-            if self.sheet_raw is not None:
-                bits = 32 if cc.sheet["nregs"] == 2 else 16
-                self.aoi.on_sheet_count(self.sheet_raw % (1 << bits), now, bits, since=self.last_read_time)
         if self.end_at is not None and time.monotonic() >= self.end_at:
             self.end_at = None
             self.aoi.end_batch("檢測停止 %s OFF" % cc.aoi["start_btn"]["device"], now=now)
@@ -2452,7 +2193,6 @@ class Engine:
         if self.collecting:
             return
         self.collecting = True
-        self.stop_deadline = None
         self.chart_points = []
         self.chart_t0 = None
         self.chart_session += 1
@@ -2466,9 +2206,6 @@ class Engine:
             self.event("%s，但目前不在採集中" % reason, "記錄")
             return
         self._finish_file(reason)
-
-    def _check_stop_timeout(self):
-        pass
 
     def wheel(self):
         """算車速用的 (名稱, 一張紙多長 mm)。單機：用 AOI 光電自己量的紙距；還沒量到才先用印刷輪圓周"""
@@ -2562,7 +2299,6 @@ class Engine:
         """存檔並結束採集中狀態；曲線和速度陣列保留到下次開始"""
         was = self.collecting
         self.collecting = False
-        self.stop_deadline = None
         self.chart_active = False
         if self.rec_fp is None:
             self.event("%s → 已停止採集（沒有記錄任何一筆，不產生檔案）" % reason if was else
@@ -2921,7 +2657,6 @@ class Engine:
                 "cycle_ms": round(self.cycle_ms, 1), "cycle_avg": round(self.cycle_avg, 1),
                 "cycle_max": round(self.cycle_max, 1), "poll_count": self.poll_count,
                 "recording": {"name": self.rec_name, "rows": self.rec_rows, "collecting": self.collecting,
-                              "stopping": self.stop_deadline is not None,
                               "customer": self.rec_order["customer"] if self.rec_fp else "",
                               "factory": self.rec_order["factory"] if self.rec_fp else "",
                               "version": self.rec_order["version"] if self.rec_fp else ""},
@@ -2934,7 +2669,7 @@ class Engine:
                 "order": dict(self.orders.current(), rev=self.orders.version),
                 "last_saved": self.last_saved, "trigger_count": self.trigger_count,
                 "events": self._events_since(since_event),
-                "aoi_io": dict(self.aoi_io), "sheet_raw": self.sheet_raw,
+                "aoi_io": dict(self.aoi_io),
                 "aoi_plc": (cc.aoi.get("start_btn") or {}).get("plc", ""),
                 "config_error": self.config_error,
                 "extras": self._extras_snapshot(),
@@ -2952,7 +2687,7 @@ class Engine:
         out["flap"] = self.flap.snapshot()
         out["ptime"] = max(self.ptimes) if self.ptimes else None
         out["road"] = self.road_info()
-        if f["reject"] or f.get("position"):
+        if f["reject"]:
             out["reject"] = self.rejector.snapshot(road=out["road"])
         if f["downtime"]:
             out["downtime"] = self.downtime.snapshot()
@@ -2969,10 +2704,6 @@ class Engine:
         with self.lock:
             return {"config_version": self.config_version,
                     "tags": [{"device": t["device"], "key": plcnet.join_dev(t["plc"], t["device"]), "name": t["name"], "type": t["type"]} for t in self.cc.tags]}
-
-    def tag_rows(self):
-        with self.lock:
-            return [(t["device"], t["name"]) for t in self.cc.tags]
 
     def list_files(self):
         folder = self.output_dir()

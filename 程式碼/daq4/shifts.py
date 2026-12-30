@@ -261,11 +261,6 @@ class Shifts:
         exp = self.expected(now)
         return exp if exp and exp != self.st["cur"] else None
 
-    def reset_day(self):
-        with self.lock:
-            self.st["day_c"] = _blank()
-            self._save()
-
     # ---- 給畫面
     def snapshot(self, now=None):
         now = now or datetime.datetime.now()

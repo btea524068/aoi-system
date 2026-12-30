@@ -310,11 +310,6 @@
             <button class="btn plain small" id="rjBack" type="button">還原 IV4 判定</button></div>
           <div class="muted small" id="rjCount"></div>
         </div>
-        <div class="card seqcard" id="seqCard" hidden>
-          <div class="bar"><h2>拍攝順序檢查</h2><span class="muted small" id="seqWant"></span></div>
-          <div class="seq-steps" id="seqSteps"></div>
-          <div class="small" id="seqMsg"></div>
-        </div>
         <div class="card counts">
           <h2>數量統計（紙張）</h2>
           <table class="t cnt"><thead><tr><th class="l"></th><th>總張數</th><th>OK</th><th>NG</th><th>漏觸發</th><th>未檢查</th><th>NG 率</th></tr></thead>
@@ -517,7 +512,6 @@
           <label>資料夾名稱<input class="in" data-k="aoi.name" style="width:150px" id="aoiNameIn"></label>
           <label>儲存資料夾<span class="row"><input class="in" data-k="aoi.folder" style="width:300px"><button class="btn plain admin-only" data-browse="aoi.folder" type="button">瀏覽…</button></span></label>
           <label>資料夾預覽<span class="static mono link" id="aoiPreview"></span></label>
-          <label data-perm="prod.delay">照片傳送延遲補償（毫秒）<input class="in" data-k="aoi.delay_ms" data-int style="width:100px"></label>
         </div>
       </div>
       <div class="card feat-card">
@@ -655,11 +649,9 @@
         </div>
         <h3 class="sh">判定結果接收方式</h3>
         <div class="fields">
-          <label>每張判定結果<select class="in fitw" data-k="iv4.auto_result"><option value="true">IV4 自動傳送（8500 埠，建議）</option><option value="false">讀 FTP 照片檔名</option></select></label>
-          <label class="inline"><input type="checkbox" data-k="aoi.ftp_ng_only"> IV4 只用 FTP 傳 NG 照片（OK 照片不傳，靠自動傳送計數）</label>
           <label>連線狀態<span class="static" id="iv4AutoState">-</span></label>
         </div>
-        <p class="note">選「IV4 自動傳送」時，軟體連上 IV4 後會自動下指令（OE,1）開啟自動傳送，IV4 上不用另外設定。照片改由 IV4 的 FTP 傳送條件設成「只傳 NG」，車速快也不容易塞住（IV4 的 FTP 暫存只有 20 張）。IV4 端 FTP 設定：輸出位置選 FTP、IP 填這台電腦的 IP、Port 同上、帳號密碼同上、檔案格式 JPEG。FTP 設定只能在工業電腦上修改。</p>
+        <p class="note">軟體連上 IV4 後會自動下指令（OE,1）開啟自動傳送，IV4 上不用另外設定。照片建議在 IV4 的 FTP 傳送條件設成「只傳 NG」，車速快也不容易塞住（IV4 的 FTP 暫存只有 20 張）。IV4 端 FTP 設定：輸出位置選 FTP、IP 填這台電腦的 IP、Port 同上、帳號密碼同上、檔案格式 JPEG。FTP 設定只能在工業電腦上修改。</p>
       </div>
       <div class="card">
         <h2>網頁功能設定</h2>

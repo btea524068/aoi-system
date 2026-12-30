@@ -8,7 +8,7 @@ OUT = os.path.abspath(os.environ.get("FOUT", "/tmp/fout")); os.makedirs(os.path.
 from flist import ITEMS
 _f = open(os.path.join(OUT, "證據_%s.jsonl" % os.path.basename(sys.argv[0]).split(".")[0]), "w", encoding="utf-8")
 BAD = []; N = [0]
-FUNCS = set(); APIS = set()     # 這次真的執行到的函式、打過的網址（給 fcheck.py 核對有沒有漏）
+FUNCS = set(); APIS = set(); LINES = set()     # 這次真的執行到的函式、打過的網址（給 fcheck.py 核對有沒有漏）
 def _watch():
     m = getattr(sys, "monitoring", None)
     if not m: return
@@ -16,8 +16,15 @@ def _watch():
         f = code.co_filename
         if f.startswith(D) or (SRC != D and os.sep not in f and os.path.exists(os.path.join(SRC, f))): FUNCS.add("%s:%s" % (os.path.basename(f), code.co_qualname))
         return m.DISABLE
-    m.use_tool_id(3, "aoi"); m.register_callback(3, m.events.PY_START, start); m.set_events(3, m.events.PY_START)
+    def line(code, no):
+        f = code.co_filename
+        if f.startswith(D) or (SRC != D and os.sep not in f and os.path.exists(os.path.join(SRC, f))): LINES.add((os.path.basename(f), no))
+        return m.DISABLE
+    m.use_tool_id(3, "aoi"); m.register_callback(3, m.events.PY_START, start); m.register_callback(3, m.events.LINE, line); m.set_events(3, m.events.PY_START | m.events.LINE)
 _watch()
+custs = lambda o: o.snapshot()["customers"]
+facs = lambda o, c: next(x for x in custs(o) if x["id"] == c)["factories"]
+
 def ck(i, what, cond, got="", shot=""):
     """一筆證據：清單編號、檢查什麼、實際看到什麼、過不過"""
     for k in i.split():
@@ -56,7 +63,7 @@ def section(fn):
         BAD.append((fn.__name__, "測試程式例外", traceback.format_exc()[-900:])); print("  ✗ 例外", fn.__name__, traceback.format_exc()[-900:], flush=True)
     print("%-14s %.1fs" % (fn.__name__, time.time() - t), flush=True)
 def done():
-    json.dump({"funcs": sorted(FUNCS), "apis": sorted(APIS)}, open(os.path.join(OUT, "涵蓋_%s.json" % os.path.basename(sys.argv[0]).split(".")[0]), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump({"funcs": sorted(FUNCS), "apis": sorted(APIS), "lines": sorted(LINES)}, open(os.path.join(OUT, "涵蓋_%s.json" % os.path.basename(sys.argv[0]).split(".")[0]), "w", encoding="utf-8"), ensure_ascii=False)
     print("證據 %d 筆，不過 %d 筆" % (N[0], len(BAD)), flush=True); _f.close()
     return 1 if BAD else 0
 class Http:

@@ -17,10 +17,8 @@ hr{border:0;border-top:1px solid #e3e8ef;margin:6px 0;width:100%}
 .btn.plain{background:#fff;border-color:#c9d1dc;color:var(--text)}.btn.plain:hover{border-color:var(--pri)}
 .btn.danger{background:#fff;border-color:#e3b3b0;color:#b4372f}
 .btn.small{height:30px;font-size:12px;padding:0 10px}
-.btn.tall{height:44px;font-size:15px;padding:0 16px}
 .btn.mid{height:36px;font-size:14px;padding:0 14px}
 .btn.big{height:46px;font-size:16px}.btn.huge{height:42px;font-size:15px;padding:0 34px}
-.btn.pressed{filter:brightness(.85)}
 .in{font:inherit;font-size:13px;height:32px;border:1px solid #c9d1dc;border-radius:5px;padding:0 8px;background:#fff;color:var(--text)}
 .in.err{border-color:var(--bad);background:#fff3f2}
 .num{text-align:right}
@@ -147,8 +145,6 @@ main{flex:1;min-height:0;overflow:auto}
 
 /* 速度陣列 */
 #pg-aoi-ng{height:100%}
-.statrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.statrow .box b{font-size:19px}
 .t td.dpos{color:#17803d}.t td.dneg{color:#b4372f}
 
 /* 當前數據卡片 */
@@ -181,22 +177,14 @@ main{flex:1;min-height:0;overflow:auto}
 .jbox{height:74px;border-radius:8px;background:#f4f7fa;display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace;font-size:48px;font-weight:700;color:#9aa5b3;letter-spacing:4px}
 .jbox.ok{background:#e3f6ea;color:#17803d}.jbox.ng{background:#fdeceb;color:#c0392b}
 .counts{gap:6px}
-.cgrid{display:grid;grid-template-columns:74px repeat(3,minmax(0,1fr)) 64px;gap:6px;align-items:center}
-.cgrid.line{grid-template-columns:74px minmax(0,1fr) 64px;border-top:1px solid #e3e8ef;padding-top:6px}
-.clab{display:flex;flex-direction:column;line-height:1.2}.clab b{font-size:13px}.clab span{font-size:10px;color:var(--muted2)}
 .st{background:#f4f7fa;border-radius:6px;padding:3px 6px;text-align:center}.st span{display:block;font-size:11px;color:#4a5568}.st b{font-family:Consolas,monospace;font-size:19px}
 .st.ok{background:#e3f6ea}.st.ok b{color:#17803d}.st.ng{background:#fdeceb}.st.ng b{color:#b4372f}
-.sheetval{font-family:Consolas,monospace;font-size:22px;font-weight:700;color:var(--pri);text-align:center}
 .aoi-tags{flex:1;min-height:0}
 .aoi-right{overflow:auto}
-.rejudge,.seqcard{gap:6px;flex:none}
+.rejudge{gap:6px;flex:none}
 .rj-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
 .rj-row b.ng{color:#c62828}.rj-row b.ok{color:#2e7d32}
-.cgrid.four{grid-template-columns:74px repeat(4,minmax(0,1fr))}
 .st.warn b{color:#a15c00}
-.seq-steps{display:flex;gap:6px;flex-wrap:wrap}
-.seq-steps span{background:#f4f7fa;border-radius:5px;padding:4px 8px;font-size:12px}
-.seq-steps span.ok{background:#e8f5e9;color:#2e7d32}.seq-steps span.bad{background:#ffebee;color:#c62828}
 
 /* 相機設定 */
 .cam{flex-direction:row;align-items:flex-start}
@@ -241,21 +229,18 @@ body.role-view .ops-only,body:not(.role-admin) .admin-only,body.role-admin .remo
   .hbox .lampbox span:last-child{display:none}
   .hbox .btn{height:30px;padding:0 10px;margin-left:auto}.hbox .btn+.btn{margin-left:0}
   .hbox.disk{width:auto}
-  #btnReset{order:3;height:36px;font-size:13px;flex:1 1 100%}
   .tabs{padding:0;height:42px}.tabs a{flex:1;justify-content:center;padding:0 6px}
   .tabs .btn,.tabs .role-chip,.tabs .spacer,.tabs .user-chip,.tabs #userRemain{display:none}
   .tabs #btnLogout:not([hidden]){display:inline-flex!important;flex:none;margin-right:6px}
   .subbar{flex-direction:column;align-items:stretch;padding:8px 10px 0;gap:8px}
   .subctl{margin-left:0;flex-wrap:wrap;gap:10px}
   .subctl .btn{flex:1}
-  .wide-only{display:none!important}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dcard b{font-size:22px}
   .aoi-home,.cam{flex-direction:column;height:auto}
   .aoi-right,.cam-left{width:auto}
   .photo-box{height:240px;flex:none}
   .thumbs-row{flex-wrap:wrap}.thumbs{max-width:100%}
-  .statrow{grid-template-columns:repeat(2,minmax(0,1fr))}
   #pg-aoi-ng{height:auto}
   .grow{min-height:260px;max-height:60vh}
   #app{height:auto;min-height:100vh}
@@ -314,19 +299,17 @@ body.role-view .ops-only,body:not(.role-admin) .admin-only,body.role-admin .remo
 .sprow small{font-size:11px;color:#5b6678;width:46px}
 .btn.on{filter:brightness(.62);box-shadow:inset 0 3px 7px rgba(0,0,0,.45);transform:translateY(1px)}
 .btn.plain.on{filter:none;background:#dde3ea}
-.rstate.run{color:#17803d;font-weight:600}.rstate.wait{color:#b06d12;font-weight:600}.rstate.stop{color:#b4372f;font-weight:600}
+.rstate.run{color:#17803d;font-weight:600}.rstate.stop{color:#b4372f;font-weight:600}
 .wheelbox{max-height:220px}
 .wheelbox .t td{height:40px}
 .t tr.hl td{background:#fff4d6}
-.ordgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
-.ordgrid .card{min-height:0}
 .ordbox{height:340px}
 .editrow{background:#fff8ec;border-radius:6px;padding:8px 10px}
 .ordnow .bar{gap:14px}
 .form1{display:flex;flex-direction:column;gap:10px;min-width:360px}
 .form1 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#4a5568}
 .form1 .err{color:var(--bad);margin:0;min-height:1em}
-@media (max-width:900px){.hbox.order,.hbox.speed{order:2;flex:1 1 100%;width:auto}.ordgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.hbox.order,.hbox.speed{order:2;flex:1 1 100%;width:auto}}
 /* 頂部列變擠了：照設計稿縮小各區塊 */
 @media (min-width:901px){
   .top{gap:8px;padding:6px 10px}
@@ -338,7 +321,6 @@ body.role-view .ops-only,body:not(.role-admin) .admin-only,body.role-admin .remo
   .top .hbox.disk{width:140px;padding:5px 8px}
   .top .hbox.disk b{font-size:16px}
   .top .hbox.speed{width:160px}
-  .top #btnReset{height:56px;width:72px;padding:0;font-size:14px;white-space:normal;flex:none}
   .top .clock{flex:none;margin-left:auto}
   .top .ordsel .in{width:112px}
 }
@@ -352,7 +334,7 @@ body.role-view .ops-only,body:not(.role-admin) .admin-only,body.role-admin .remo
   .top .disk-top{font-size:11px}
   .top .hbox.speed{width:150px}
 }
-@media (min-width:901px){.top{gap:6px;padding:6px 8px}.top #btnReset{width:64px}}
+@media (min-width:901px){.top{gap:6px;padding:6px 8px}}
 .ordbox{height:calc(100vh - 430px);min-height:240px}
 .ordtag{border:2px solid #d4572a;border-radius:6px;padding:2px 8px;color:#1d2733}
 
@@ -374,14 +356,12 @@ input::-ms-reveal,input::-ms-clear{display:none}
 /* v4.1 步驟 3～6 */
 .rjgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .rjbig{font-size:30px;font-weight:700;text-align:center}
-.rjsub{font-size:20px;text-align:center;font-family:Consolas,"Roboto Mono",monospace}
 .rjrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid #eef1f5;padding:4px 0}
 .rjrow b{font-size:18px;font-family:Consolas,"Roboto Mono",monospace}
 .rjalarm{text-align:center;padding:6px;border-radius:6px;background:#eef5ef;color:#1f6b3d;font-weight:700}
 .rjalarm.on{background:#fde8e6;color:#b4372f}
 #pg-aoi-reject .fill,#pg-aoi-spc .fill{min-height:320px}
 .aoi-home{flex-wrap:wrap}
-.wall-card{flex:1 1 100%}
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:280px;overflow:auto}
 .wthumb{position:relative;padding:0;border:3px solid #c23b32;border-radius:5px;background:#1d2733;height:86px;overflow:hidden;cursor:pointer}
 .wthumb img{width:100%;height:100%;object-fit:cover;display:block}

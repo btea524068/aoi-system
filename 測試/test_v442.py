@@ -25,7 +25,7 @@ old["io"]={"alarm_lamp":"M320","plc_lamp":"SM413"}; old["timing"]["log_dev"]="";
 n=core.merge_config(json.loads(json.dumps(old)))
 check(not any(k in n["aoi"] for k in core.DROPPED_AOI) and list(n["io"])==["alarm_lamp"],"升級：沒用到的功能拿掉")
 check((n["aoi"]["start_btn"],n["aoi"]["stop_btn"],n["aoi"]["lamp_alarm"],n["io"]["alarm_lamp"])==("M50","aoi:M777","M52","M320"),"升級：填過的位址都沒有動")
-check(n["timing"]["log_dev"]=="aoi:D1100" and n["iv4"]["auto_result"] and n["lsgain"]["dev"]=="aoi:D420","每張紙紀錄空白 → 補 D1100；係數預設 D420")
+check(n["timing"]["log_dev"]=="aoi:D1100" and n["lsgain"]["dev"]=="aoi:D420","每張紙紀錄空白 → 補 D1100；係數預設 D420")
 old["timing"]["log_dev"]="aoi:D5000"; check(core.merge_config(json.loads(json.dumps(old)))["timing"]["log_dev"]=="aoi:D5000","每張紙紀錄自己填過的不動")
 core.CompiledConfig(n); core.CompiledConfig(core.default_config()); check(True,"升級後、全新安裝的設定都能用")
 c=core.default_config()

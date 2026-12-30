@@ -93,7 +93,6 @@ def demo_loop(sender=None, sheet_s=0.5, photos=3, ng_rate=0.03, stop=None):
                 g.set("M", 410, n < g.get("D", 400))
                 g.set("D", 402, 0)
                 g.set("D", 404, g.get("D", 404) + 1)
-                pulse_g = now + 0.5
                 threading.Timer(0.5, lambda: g.set("M", 410, 0)).start()
             else:
                 g.set("D", 402, n)

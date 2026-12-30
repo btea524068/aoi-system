@@ -49,11 +49,6 @@ class Memory:
         raw = struct.unpack("<I", struct.pack("<f", value))[0]
         self.write(name, addr, [raw & 0xFFFF, raw >> 16], record=False)
 
-    def set32(self, name, addr, value):
-        value &= 0xFFFFFFFF
-        self.write(name, addr, [value & 0xFFFF, value >> 16], record=False)
-
-
 CODE3E = {v[3]: k for k, v in plcnet.MC_DEVS.items()}
 CODE1E = {v[4]: k for k, v in plcnet.MC_DEVS.items() if v[4] is not None}
 CODEASC = {v[5]: k for k, v in plcnet.MC_DEVS.items()}
@@ -177,7 +172,7 @@ def handle_4c_ascii(mem, txt):
 
 
 def handle_1c_ascii(mem, txt):
-    st, pc, cmd, wait, dev, n = txt[0:2], txt[2:4], txt[4:6], txt[6], txt[7:12], int(txt[12:14], 16)
+    st, pc, cmd, dev, n = txt[0:2], txt[2:4], txt[4:6], txt[7:12], int(txt[12:14], 16)
     space = dev[0]
     addr = _num(space, dev[1:], mem.model)
     mem.requests += 1

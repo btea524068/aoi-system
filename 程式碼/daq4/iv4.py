@@ -153,7 +153,6 @@ class Iv4Link:
         self.on_result = None       # fn(dict) 收到自動傳送的判定結果
         self.on_stats = None        # fn(dict) 讀到 STR 統計（觸發錯誤次數＝IV4 漏掉的觸發）
         self.result_count = 0
-        self.bad_lines = 0
         self.raw_lines = collections.deque(maxlen=20)  # 最近收到的自動傳送原始字串（現場確認格式用）
         self.bad_warned = False
         self.auto_on = False
@@ -297,7 +296,6 @@ class Iv4Link:
         self.raw_lines.appendleft("%s　%s" % (time.strftime("%H:%M:%S"), str(line)[:200]))
         r = parse_result(line)
         if r is None:
-            self.bad_lines += 1
             if not self.bad_warned:
                 self.bad_warned = True
                 self.on_event("IV4 傳來看不懂的資料「%s」（自動傳送的格式要有 OK／NG，請確認 IV4 的輸出格式）" % line[:60], "AOI")
@@ -308,16 +306,14 @@ class Iv4Link:
             cb(r)
 
     def _first_read(self, c):
-        cfg = self.get_cfg()
         self.auto_on = False
-        if cfg.get("auto_result"):
-            try:
-                c.cmd("OF,01")   # 詳細格式：多帶處理時間（9-155 頁）
-                c.cmd("OE,1")
-                self.auto_on = True
-                self.on_event("IV4 自動傳送判定結果已開啟（OE,1）", "AOI")
-            except Iv4Error as e:
-                self.on_event("IV4 自動傳送判定結果開啟失敗：%s" % e, "AOI")
+        try:
+            c.cmd("OF,01")   # 詳細格式：多帶處理時間（9-155 頁）
+            c.cmd("OE,1")
+            self.auto_on = True
+            self.on_event("IV4 自動傳送判定結果已開啟（OE,1）", "AOI")
+        except Iv4Error as e:
+            self.on_event("IV4 自動傳送判定結果開啟失敗：%s" % e, "AOI")
         info = self._blank()
         try:
             v = c.cmd("VI")

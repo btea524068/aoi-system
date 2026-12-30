@@ -27,7 +27,8 @@ DEFAULT_PHOTO_KB = 170.0  # 1520×960 JPEG 附加判定資訊約 170 KB（手冊
 OTHER_DIR = "_IV4其他檔案"
 NG_CSV = "NG分析.csv"
 REJUDGE_CSV = "人工複判.csv"
-GRACE_S = 2.0  # 下一張紙開始後再等多久才結算上一張（等最後的照片傳完）
+WAIT_PHOTO_S = 10.0  # 判定和照片互等幾秒；過了就不等
+ORDERS = {"前角": "first", "糊面": "middle", "後角": "last"}
 
 
 def parse_judge(filename):
@@ -47,37 +48,6 @@ def parse_judge(filename):
     return None
 
 
-MASTER_RE = re.compile(r"^(?:M|MS|MST|MASTER|BASE)(\d{1,2})$")
-
-
-def parse_master(filename):
-    """從 IV4 詳細檔名找 Master（基準）編號：例 IV4_00012_M01_NG.jpeg → 1；找不到回傳 None
-    （IV4 檔名「詳細」可加入 Master 欄位；實際字樣要到現場確認，這裡接受 M01、MS01、MST01、MASTER01）"""
-    stem = os.path.basename(filename).rsplit(".", 1)[0]
-    for tok in re.split(r"[_\-, .]+", stem.upper()):
-        m = MASTER_RE.match(tok)
-        if m:
-            return int(m.group(1))
-    return None
-
-
-def position_cfg(cfg):
-    """位置辨識設定 → (啟用, {master: (順序, 名稱)}, 每張紙張數, 動作)"""
-    p = cfg.get("position") or {}
-    on = bool(p.get("enabled"))
-    table = {}
-    for r in p.get("masters") or []:
-        try:
-            table[int(r.get("master"))] = (int(r.get("order")), str(r.get("name", "")).strip())
-        except (TypeError, ValueError):
-            pass
-    try:
-        shots = int(p.get("shots", 0) or 0)
-    except (TypeError, ValueError):
-        shots = 0
-    return on, table, shots, p.get("action", "alarm")
-
-
 def tools_cfg(get_root):
     """v4.3 位置 → 看哪幾個工具：回傳 (啟用, [(位置名, first/middle/last, {工具})])"""
     t = (get_root() or {}).get("tools") or {}
@@ -86,31 +56,13 @@ def tools_cfg(get_root):
     return bool(t.get("enabled")), rows
 
 
-def shot_position(k, n, final):
+def shot_position(k, n):
     """同一張紙第 k 張（0 起算）、共 n 張 → first／middle／last"""
     if k == 0:
         return "first"
-    if final and k == n - 1:
+    if k == n - 1:
         return "last"
     return "middle"
-
-
-def check_sequence(masters, table, shots):
-    """順序檢查：masters＝這張紙依到達順序的 Master 編號（None＝讀不到）
-    回傳 None＝正常，或錯誤說明文字"""
-    if not table:
-        return None
-    if shots and len(masters) != shots:
-        return "張數不對（%d 張，應為 %d 張）" % (len(masters), shots)
-    if any(m is None for m in masters):
-        return "有照片讀不到基準編號"
-    unknown = [m for m in masters if m not in table]
-    if unknown:
-        return "基準 %02d 不在位置表內" % unknown[0]
-    orders = [table[m][0] for m in masters]
-    if orders != sorted(orders):
-        return "拍攝順序不對（%s）" % "→".join(table[m][1] or ("%02d" % m) for m in masters)
-    return None
 
 
 def safe_name(s, default="photo"):
@@ -176,7 +128,7 @@ class AoiManager:
         self.on_rejudge = None    # fn(資料夾, 序號, 改判後)：班別、當日的張數跟著改
         self.on_batch_end = None  # fn(batch dict + 數量)：訂單報告、一批結束摘要
         self.pending_ends = []
-        self.alarm_seq = False    # 順序異常（亮 ALARM，警報復歸才清）
+        self.alarm_seq = False    # 未檢查（亮 ALARM，警報復歸才清）
         self.lock = threading.RLock()
         self.pending_events = []
         self.state_path = os.path.join(base_dir, "aoi_state.json")
@@ -194,11 +146,10 @@ class AoiManager:
         self.sheets = []  # 本批最近的紙（最多保留 200 張在記憶體）
         self.sid_seq = 0
         self.seq = 0
-        self.sheet_value = None  # 上一次讀到的紙張計數
-        # v4.3.1 對位模式（PLC 每張紙一筆紀錄＋IV4 結果編號）：照片先放著，等那張紙對好再歸
-        self.mapped = False
-        self.photo_hold = collections.deque()   # (vpath, data, peer, 收到時間)
-        self.photo_slots = collections.deque()  # (sheet, 時間) 這張紙有 NG 判定、還在等 NG 照片
+        # 照片先放著，等 PLC 的紙張紀錄把那張紙對好再歸。OK、NG 分開排隊：IV4 只傳 NG 或全部都傳都對得上
+        self.photo_hold = {"OK": collections.deque(), "NG": collections.deque()}   # (vpath, data, peer, 收到時間)
+        self.photo_slots = {"OK": collections.deque(), "NG": collections.deque()}  # (sheet, 時間, 第幾張, 共幾張) 有判定、還在等照片
+        self.ng_due = []      # (sheet, 時間) NG 紙等照片到齊才寫進 NG分析.csv，照片數才會對
         self.ng_records = []  # 本批 NG 紙張
         self.cache = collections.OrderedDict()  # (sid, idx) → bytes，最近的照片
         self.cache_bytes = 0
@@ -303,7 +254,6 @@ class AoiManager:
                 os.makedirs(path, exist_ok=True)
             except OSError as e:
                 self._ev("無法建立 AOI 資料夾 %s：%s" % (path, e))
-                self._flush_after()
                 return None
             self.batch = {"name": os.path.basename(path), "path": path, "start": now.strftime("%Y-%m-%d %H:%M:%S"),
                           "end": None, "auto": auto}
@@ -314,7 +264,7 @@ class AoiManager:
         return self.batch["name"]
 
     def _clear_batch_locked(self, now):
-        self._finalize_all_locked()
+        self._flush_ng(force=True)
         self.batch_counts = {"ok": 0, "ng": 0, "since": now.strftime("%Y-%m-%d %H:%M:%S")}
         self.sheets = []
         self.seq = 0
@@ -324,7 +274,6 @@ class AoiManager:
     def clear_display(self, reason="開始檢查"):
         """開始檢查：清掉畫面上的照片與本批數量（資料夾不變）"""
         with self.lock:
-            self._finalize_all_locked()
             self.batch_counts = {"ok": 0, "ng": 0, "since": _now_text()}
             self.sheets = []
             self.last_photo = None
@@ -347,80 +296,15 @@ class AoiManager:
         self.pending_ends.append(dict(self.batch, ok=c["ok"], ng=c["ng"], unchecked=c.get("seq", 0), miss=c.get("miss", 0),
                                       seq_err=sum(1 for s in self.sheets if s.seq_err)))
 
-    def _flush_after(self):
-        pass
-
     # ---------------------------------------------------------------- 紙張
-    def on_sheet_count(self, value, now=None, bits=16, since=None):
-        """PLC 紙張計數 D 值（每張紙 +1）。since＝上一次讀到舊值的時間：
-        數值是在 since 之後才變的，所以 since 之後到達的照片都算新的這張紙"""
-        if value is None:
-            return
-        with self.lock:
-            prev = self.sheet_value
-            self.sheet_value = value
-            if prev is None:
-                return
-            mod = 1 << bits
-            diff = (value - prev) % mod
-            if diff == 0:
-                return
-            if diff > 1000:  # 歸零或跳很多：當作重新起算，不算新的一張紙
-                self._ev("紙張計數由 %d 變為 %d（歸零或重設），重新起算" % (prev, value))
-            else:
-                now = now or datetime.datetime.now()
-                start = since if (since is not None and since <= now) else now
-                ns = self._new_sheet_locked(value, start)
-                self._pull_early_photos(ns)
-        self._flush_events()
-
     def _new_sheet_locked(self, no, now):
         self.sid_seq += 1
         self.seq += 1
         s = Sheet(self.sid_seq, self.seq, no, now, self.batch["name"] if self.batch else None)
         self.sheets.append(s)
         if len(self.sheets) > 200:
-            old = self.sheets.pop(0)
-            if not old.final:
-                self._finalize_locked(old)
+            self.sheets.pop(0)
         return s
-
-    def _pull_early_photos(self, ns):
-        """新紙的開始時間之前已經先歸到上一張紙、但其實在開始後才到的照片，移到新紙"""
-        live = [x for x in self.sheets if x.batch == ns.batch and x is not ns]
-        if not live:
-            return
-        prev = live[-1]
-        if prev.final:
-            return
-        moved = [p for p in prev.photos if p["t"] > ns.start]
-        if not moved:
-            return
-        prev.photos = [p for p in prev.photos if p["t"] <= ns.start]
-        for i, p in enumerate(prev.photos, 1):
-            self._reindex(prev, p, i)
-        for p in moved:
-            ns.photos.append(p)
-            self._reindex(ns, p, len(ns.photos), old_sid=prev.sid)
-        self._refresh_sheet(prev)
-        self._refresh_sheet(ns)
-
-    def _reindex(self, s, p, idx, old_sid=None):
-        old_key = (old_sid if old_sid is not None else s.sid, p["idx"])
-        new_name = "%05d_S%s_%02d_%s" % (s.seq, "-" if s.no is None else s.no, idx, safe_name(p["name"]))
-        if p["path"] and not p["deleted"] and os.path.basename(p["path"]) != new_name:
-            np_ = os.path.join(os.path.dirname(p["path"]), new_name)
-            try:
-                os.replace(p["path"], np_)
-                p["path"] = np_
-                p["file"] = new_name
-            except OSError:
-                pass
-        if old_key in self.cache:
-            self.cache[(s.sid, idx)] = self.cache.pop(old_key)
-        if self.last_photo == old_key:
-            self.last_photo = (s.sid, idx)
-        p["idx"] = idx
 
     def add_miss(self, n):
         """漏觸發（PLC 記的）：只計數，不影響 OK／NG"""
@@ -441,7 +325,7 @@ class AoiManager:
             for k, r in enumerate(s.results):
                 if r.get("missing"):
                     continue
-                where = shot_position(k, n, s.final or self.mapped)
+                where = shot_position(k, n)
                 for name, order, tools in trows:
                     if order != where:
                         continue
@@ -456,15 +340,6 @@ class AoiManager:
             s.ng_pos = list(s.ng_pos) + ["糊面長度"]
         s.iv4_ng = bool(ngp or ngr or s.plc_ng)
         s.ng = (s.manual == "NG") if s.manual else s.iv4_ng
-        on, table, _, _ = position_cfg(self.get_cfg())
-        if on and not ton:
-            pos = []
-            for x in ngp + ngr:
-                m = x.get("master")
-                nm = table.get(m, (0, ""))[1] if m is not None else ""
-                if nm and nm not in pos:
-                    pos.append(nm)
-            s.ng_pos = pos
         if s.ng:
             first = ngp[0] if ngp else (ngr[0] if ngr else None)
             s.ng_time = first["t"] if first else (s.ng_time or s.start)
@@ -475,14 +350,12 @@ class AoiManager:
                 self.ng_records.sort(key=lambda x: x.seq)
         elif s in self.ng_records:
             self.ng_records.remove(s)
-        if not (s.photos or s.results or s.seq_err or s.plc_ng):
-            want = None
-        elif s.manual:
+        if s.manual:
             want = s.manual
         elif s.ng:
             want = "NG"
         else:
-            want = "SEQ" if s.seq_err else "OK"  # 順序異常不算 OK
+            want = "SEQ" if s.seq_err else "OK"  # 未檢查不算 OK
         if s.counted != want:
             for c in (self.batch_counts, self.totals):
                 if s.counted:
@@ -492,40 +365,22 @@ class AoiManager:
             s.counted = want
             self.state_dirty = True
 
-    def _sheet_for(self, t):
-        cfg = self.get_cfg()
-        delay = max(0, int(cfg.get("delay_ms", 0) or 0)) / 1000.0
-        eff = t - datetime.timedelta(seconds=delay)
-        cand = None
-        for s in self.sheets:
-            if s.batch != (self.batch["name"] if self.batch else None):
-                continue
-            if s.start <= eff:
-                cand = s
-        if cand is None:
-            live = [s for s in self.sheets if s.batch == (self.batch["name"] if self.batch else None)]
-            if live:
-                cand = live[0]
-            else:
-                cand = self._new_sheet_locked(self.sheet_value, t)
-        if cand.final:  # 已結算的紙又收到照片（傳送延遲過久）：仍歸到那張紙
-            pass
-        return cand
-
     # ---------------------------------------------------------------- 收照片（FTP 執行緒）
-    def on_file(self, vpath, data, append=False, peer="", force_sheet=None):
+    def on_file(self, vpath, data, append=False, peer="", slot=None):
         name = os.path.basename(vpath)
         ext = os.path.splitext(name)[1].lower()
         if ext not in PHOTO_EXT:
             self._store_other(vpath, data, append)
             return
-        if self.mapped and force_sheet is None:
+        judge = parse_judge(name)
+        if slot is None:
+            kind = judge or "NG"       # 檔名沒有 OK／NG：IV4 平常只傳 NG，先照 NG 排
             with self.lock:
-                slot = self.photo_slots.popleft()[0] if self.photo_slots else None
-                if slot is None:
-                    self.photo_hold.append((vpath, data, peer, time.monotonic()))
+                if not self.photo_slots[kind]:
+                    self.photo_hold[kind].append((vpath, data, peer, time.monotonic()))
                     return
-            force_sheet = slot
+                slot = self.photo_slots[kind].popleft()
+        sheet, _t, k, n = slot
         values = None
         try:
             values = self.get_values()  # 先取數據（不能在持有 AOI 鎖時取，避免互相等待）
@@ -533,25 +388,21 @@ class AoiManager:
             values = []
         now = datetime.datetime.now()
         with self.lock:
-            late_ok = False
-            if self.batch is not None and self.batch.get("end") is not None:
-                delay = max(0, int(self.get_cfg().get("delay_ms", 0) or 0)) / 1000.0
-                late_ok = time.time() - self.batch.get("end_t", 0) <= delay + 10
-        if (self.batch is None or self.batch.get("end") is not None) and not late_ok:
-            self.start_batch("收到照片但尚未開始檢查，自動", auto=True, now=now)
-        with self.lock:
-            if self.batch is None:
+            if sheet.batch is None:
                 raise OSError("沒有可用的 AOI 資料夾")
-            cfg = self.get_cfg()
-            judge = parse_judge(name)
+            own = sheet.batch == self.batch["name"]       # 換批後才到的照片：存回原來那一批，不動新的一批
             if judge is None and not self.no_judge_warned:
                 self.no_judge_warned = True
-                self._ev("照片檔名沒有 OK/NG（%s），先當作 OK。請在 IV4 的 FTP 傳送設定開啟「附加綜合判定條件」" % name)
-            sheet = force_sheet if force_sheet is not None else self._sheet_for(now)
+                self._ev("照片檔名沒有 OK/NG（%s），先當作 NG。請在 IV4 的 FTP 傳送設定開啟「附加綜合判定條件」" % name)
+            if judge is None:
+                name = "NG_" + name        # 存檔時寫清楚，之後看照片牆、報告才一致
             idx = len(sheet.photos) + 1
-            store = os.path.join(self.batch["path"], "%05d_S%s_%02d_%s" % (sheet.seq, "-" if sheet.no is None else sheet.no, idx, safe_name(name)))
+            shot = "%02d-%02d" % (k + 1, n) if n else "%02d" % idx      # 第幾張-共幾張：照片牆才分得出前角、糊面、後角
+            store = os.path.join(self.root(), sheet.batch, "%05d_S%s_%s_%s" % (sheet.seq, "-" if sheet.no is None else sheet.no, shot, safe_name(name)))
             saved = False
-            if self.saving_stopped:
+            if self.get_cfg().get("save_mode", "all") == "ng" and not sheet.ng:
+                pass                   # 只存 NG 的紙：畫面看得到，不寫進硬碟
+            elif self.saving_stopped:
                 if not self.full_warned:
                     self.full_warned = True
                     self._ev("AOI 照片容量已滿，已停止儲存（設定為超過上限時停止儲存）")
@@ -559,19 +410,19 @@ class AoiManager:
                 with open(store, "wb") as f:
                     f.write(data)
                 saved = True
-                self.sizes[self.batch["name"]] = self.sizes.get(self.batch["name"], 0) + len(data)
-            ph = {"name": name, "file": os.path.basename(store), "judge": judge or "OK", "raw_judge": judge,
-                  "master": parse_master(name),
+                self.sizes[sheet.batch] = self.sizes.get(sheet.batch, 0) + len(data)
+            ph = {"name": name, "file": os.path.basename(store), "judge": judge or "NG",
                   "path": store if saved else None, "size": len(data), "time": now.strftime("%H:%M:%S"),
-                  "deleted": not saved, "idx": idx, "t": now, "values": values if judge == "NG" else None}
+                  "deleted": not saved, "idx": idx, "t": now, "values": values if judge != "OK" else None}
             sheet.photos.append(ph)
             self._cache_put((sheet.sid, idx), data)
             self.photo_n += 1
             n = min(self.photo_n, 200)
             self.avg_kb += (len(data) / 1024.0 - self.avg_kb) / n
             self.state_dirty = True
-            self.last_photo = (sheet.sid, idx)
-            self._refresh_sheet(sheet)  # 判定與數量（只算紙張）
+            if own:
+                self.last_photo = (sheet.sid, idx)
+                self._refresh_sheet(sheet)  # 判定與數量（只算紙張）
         self._flush_events()
 
     def _tag_values(self):
@@ -580,22 +431,6 @@ class AoiManager:
             return self.get_values()
         except Exception:  # noqa
             return []
-
-    def on_result(self, judge, values=None, master=None, now=None, tools=None):
-        """IV4 自動傳送（OE,1）的一筆判定結果：歸到當時那張紙（和照片同樣依時間）"""
-        judge = "NG" if str(judge).upper() == "NG" else "OK"
-        now = now or datetime.datetime.now()
-        tagv = self._tag_values() if judge == "NG" else None
-        with self.lock:
-            if self.batch is None or self.batch.get("end") is not None:
-                return False
-            sheet = self._sheet_for(now)
-            sheet.tag_values = sheet.tag_values or tagv
-            sheet.results.append({"judge": judge, "values": values or [], "master": master, "t": now,
-                                  "tools": dict(tools or {})})
-            self._refresh_sheet(sheet)
-        self._flush_events()
-        return True
 
     def on_mapped(self, item, now=None):
         """對位模式：PLC 一張紙的紀錄＋這張紙每一張照片的 IV4 判定（sheetmap.ShotMapper 給的）"""
@@ -611,10 +446,10 @@ class AoiManager:
             res = []
             for r in item.get("results") or []:
                 if r is None:
-                    res.append({"judge": "--", "tools": {}, "values": [], "master": None, "t": now, "missing": True})
+                    res.append({"judge": "--", "tools": {}, "values": [], "t": now, "missing": True})
                 else:
                     res.append({"judge": r.get("judge", "--"), "tools": dict(r.get("tools") or {}), "no": r.get("no"),
-                                "values": r.get("values") or [], "master": None, "t": now, "ptime": r.get("ptime")})
+                                "values": r.get("values") or [], "t": now, "ptime": r.get("ptime")})
             s.results = res
             flags = int(item.get("flags") or 0)
             if flags & 3:
@@ -629,7 +464,7 @@ class AoiManager:
             for k, r in enumerate(res):
                 if r.get("missing"):
                     continue
-                where = shot_position(k, n, True)
+                where = shot_position(k, n)
                 if ton:
                     for name, order, tools in trows:
                         if order == where and any(r["tools"].get(t, "--") == "--" for t in tools):
@@ -641,41 +476,42 @@ class AoiManager:
             self._refresh_sheet(s)
             if s.plc_ng:
                 self._ev("NG：第 %d 張紙（計數 %s）%s" % (s.seq, s.no, s.plc_ng))
-            # 每個 NG 判定會有一張 NG 照片（IV4 只用 FTP 傳 NG）
-            for r in res:
-                if r["judge"] == "NG":
-                    if self.photo_hold:
-                        attach.append((self.photo_hold.popleft(), s))
+            # 每個判定等自己那種照片；IV4 只傳 NG 時，OK 的位置過 10 秒自己清掉
+            for k, r in enumerate(res):
+                if r["judge"] in self.photo_slots:
+                    slot = (s, time.monotonic(), k, n)
+                    if self.photo_hold[r["judge"]]:
+                        attach.append((self.photo_hold[r["judge"]].popleft(), slot))
                     else:
-                        self.photo_slots.append((s, time.monotonic()))
+                        self.photo_slots[r["judge"]].append(slot)
             if s.seq_err:
                 self._ev(("未檢查：第 %d 張紙（計數 %s）%s" % (s.seq, s.no, s.seq_err), "AOI"))
                 if (self.get_root().get("tools") or {}).get("unchecked", "alarm") in ("alarm", "reject"):
                     self.alarm_seq = True
-            self._finalize_locked(s, mapped=True)
-        for (vpath, data, peer, _t), sh in attach:
-            self.on_file(vpath, data, peer=peer, force_sheet=sh)
+            self._finalize_locked(s)
+        for (vpath, data, peer, _t), slot in attach:
+            self.on_file(vpath, data, peer=peer, slot=slot)
         self._flush_events()
         return s
 
     def _expire_photos(self):
         """對位模式：放太久對不到紙的照片 → 歸到最近一張紙；等太久沒來的 NG 照片位置丟掉"""
-        if not self.mapped:
-            return
         old = []
         with self.lock:
             t = time.monotonic()
-            while self.photo_hold and t - self.photo_hold[0][3] > 10:
-                old.append(self.photo_hold.popleft())
-            while self.photo_slots and t - self.photo_slots[0][1] > 10:
-                self.photo_slots.popleft()
+            for q in self.photo_hold.values():
+                while q and t - q[0][3] > WAIT_PHOTO_S:
+                    old.append(q.popleft())
+            for q in self.photo_slots.values():
+                while q and t - q[0][1] > WAIT_PHOTO_S:
+                    q.popleft()
             target = self.sheets[-1] if self.sheets else None
             if old:
-                self._ev("有 %d 張 NG 照片對不到紙（IV4 的 FTP 傳太慢或掉照片），先歸到最近一張" % len(old) if target is not None else
-                         "收到 %d 張 NG 照片，但沒有紙在跑（手動觸發？），存到 %s\\對不到紙" % (len(old), OTHER_DIR))
+                self._ev("有 %d 張照片對不到紙（IV4 的 FTP 傳太慢或掉照片），先歸到最近一張" % len(old) if target is not None else
+                         "收到 %d 張照片，但沒有紙在跑（手動觸發？），存到 %s\\對不到紙" % (len(old), OTHER_DIR))
         for vpath, data, peer, _t in old:
             if target is not None:
-                self.on_file(vpath, data, peer=peer, force_sheet=target)
+                self.on_file(vpath, data, peer=peer, slot=(target, 0, 0, 0))
             else:
                 self._store_other("對不到紙/" + os.path.basename(vpath), data, False)      # 照片不可以不見
 
@@ -684,7 +520,9 @@ class AoiManager:
         with self.lock:
             if self.batch is not None and self.batch.get("end") is None:
                 raise OSError("檢查中（資料夾還沒結束）不能清除，請先停止檢查")
-            self.sheets, self.ng_records = [], []
+            self.sheets, self.ng_records, self.ng_due = [], [], []
+            for q in list(self.photo_slots.values()) + list(self.photo_hold.values()):
+                q.clear()
             self.cache.clear()
             self.cache_bytes = 0
             self.last_photo = None
@@ -737,46 +575,10 @@ class AoiManager:
             self.cache_bytes -= len(d)
 
     # ---------------------------------------------------------------- 結算
-    def _finalize_locked(self, s, mapped=False):
-        if s.final:
-            return
+    def _finalize_locked(self, s):
         s.final = True
-        cfg = self.get_cfg()
-        if cfg.get("save_mode", "all") == "ng" and not s.ng:
-            for ph in s.photos:
-                if ph["path"] and not ph["deleted"]:
-                    try:
-                        os.remove(ph["path"])
-                        ph["deleted"] = True
-                        if s.batch in self.sizes:
-                            self.sizes[s.batch] = max(0, self.sizes[s.batch] - ph["size"])
-                    except OSError:
-                        pass
-        ton, trows = tools_cfg(self.get_root)
-        if ton and not mapped:
-            need = len(set(o for _, o, _ in trows))
-            got = len(s.results) if s.results else (0 if cfg.get("ftp_ng_only") else len(s.photos))
-            if got < need:
-                s.seq_err = "只收到 %d 張照片（應為 %s）" % (got, "＋".join(nm for nm, _, _ in trows))
-                if (self.get_root().get("tools") or {}).get("unchecked", "alarm") in ("alarm", "reject"):
-                    self.alarm_seq = True
-                self._ev(("未檢查：第 %d 張紙（計數 %s）%s" % (s.seq, "-" if s.no is None else s.no, s.seq_err), "AOI"))
-            self._refresh_sheet(s)
-        on, table, shots, action = position_cfg(cfg)
-        if on and table and not ton and not mapped:
-            src = s.results if (s.results and any(r.get("master") is not None for r in s.results)) else s.photos
-            if cfg.get("ftp_ng_only") and src is s.photos:
-                src = []  # 只傳 NG 照片時，照片張數不能拿來檢查順序
-            if src:
-                err = check_sequence([x.get("master") for x in src], table, shots)
-                if err:
-                    s.seq_err = err
-                    if action == "alarm":
-                        self.alarm_seq = True
-                    self._ev(("順序異常：第 %d 張紙（計數 %s）%s" % (s.seq, "-" if s.no is None else s.no, err), "AOI"))
-                    self._refresh_sheet(s)  # 順序異常的紙改算到「順序異常」，不算 OK
         if s.ng:
-            self._write_ng_row(s)
+            self.ng_due.append((s, time.monotonic()))
         if s.batch:
             self.pending_final.append({"seq": s.seq, "no": s.no, "ng": s.ng, "batch": s.batch,
                                        "seq_err": s.seq_err, "pos": list(s.ng_pos), "pos_text": "、".join(s.ng_pos),
@@ -785,16 +587,17 @@ class AoiManager:
                                        "values": [r.get("values") for r in s.results if r.get("values")],
                                        "time": (s.ng_time or s.start).strftime("%H:%M:%S")})
 
-    def _finalize_all_locked(self):
-        for s in self.sheets:
-            if not s.final and (s.photos or s.results):
-                self._finalize_locked(s)
+    def _flush_ng(self, force=False):
+        """NG 照片到齊（或等超過時間、要換批）→ 寫進 NG分析.csv"""
+        wait = [] if force else [x[0] for x in self.photo_slots["NG"]]
+        now = time.monotonic()
+        due = [x for x in self.ng_due if force or x[0] not in wait or now - x[1] > WAIT_PHOTO_S + 2]
+        for x in due:
+            self.ng_due.remove(x)
+            self._write_ng_row(x[0])
 
     def _write_ng_row(self, s):
-        if not self.batch or s.batch != self.batch["name"]:
-            path = os.path.join(self.root(), s.batch or "", NG_CSV)
-        else:
-            path = os.path.join(self.batch["path"], NG_CSV)
+        path = os.path.join(self.root(), s.batch or "", NG_CSV)
         vals = s.ng_values or []
         new = not os.path.exists(path)
         try:
@@ -816,21 +619,8 @@ class AoiManager:
         while self.running:
             time.sleep(0.5)
             try:
-                now = datetime.datetime.now()
                 with self.lock:
-                    # 下一張紙開始超過（延遲補償 + 2 秒）→ 結算上一張
-                    delay = max(0, int(self.get_cfg().get("delay_ms", 0) or 0)) / 1000.0
-                    ended = self.batch is not None and self.batch.get("end") is not None and \
-                        time.time() - self.batch.get("end_t", 0) > delay + GRACE_S
-                    for i, s in enumerate(self.sheets):
-                        if s.final:
-                            continue
-                        nxt = self.sheets[i + 1] if i + 1 < len(self.sheets) else None
-                        if (nxt is not None and (now - nxt.start).total_seconds() > delay + GRACE_S) or ended:
-                            if s.photos or s.results:
-                                self._finalize_locked(s)
-                            else:
-                                s.final = True
+                    self._flush_ng()
                     self._save_state()
                 t = time.time()
                 if not self.size_ready or t - last_scan > 1800:
@@ -963,7 +753,7 @@ class AoiManager:
             before = "NG" if s.ng else "OK"
             iv4j = "NG" if s.iv4_ng else "OK"
             if judge == iv4j and not s.seq_err:
-                judge = None  # 改回跟 IV4 一樣就等於還原（順序異常的紙判 OK 要記成改判）
+                judge = None  # 改回跟 IV4 一樣就等於還原（未檢查的紙判 OK 要記成改判）
             if s.manual == judge:
                 return self._sheet_view(s)
             old_manual = s.manual
@@ -1005,18 +795,11 @@ class AoiManager:
         self._flush_events()
 
     def _sheet_view(self, s):
-        on, table, _, _ = position_cfg(self.get_cfg())
-
-        def pos(p):
-            m = p.get("master")
-            return (table.get(m, (0, ""))[1] or ("基準 %02d" % m)) if (on and m is not None) else ""
-        order = [table[m][1] or ("基準 %02d" % m) for m in sorted(table, key=lambda k: table[k][0])] if on else []
         return {"sid": s.sid, "seq": s.seq, "no": s.no, "judge": "NG" if s.ng else "OK", "final": s.final,
-                "seq_err": s.seq_err, "pos": "、".join(s.ng_pos), "order": order,
+                "seq_err": s.seq_err, "pos": "、".join(s.ng_pos),
                 "iv4": "NG" if s.iv4_ng else "OK", "manual": s.manual, "folder": s.batch,
-                "masters": [x.get("master") for x in (s.results if any(r.get("master") is not None for r in s.results) else s.photos)],
                 "photos": [{"url": "/api/aoi/photo?sid=%d&i=%d" % (s.sid, p["idx"]), "name": p["name"],
-                            "judge": p["judge"], "time": p["time"], "deleted": p["deleted"], "pos": pos(p),
+                            "judge": p["judge"], "time": p["time"], "deleted": p["deleted"],
                             "view": os.path.splitext(p["name"])[1].lower() in VIEW_EXT} for p in s.photos]}
 
     def snapshot(self):
@@ -1030,7 +813,7 @@ class AoiManager:
             c, t = self.batch_counts, self.totals
             return {"batch": dict(self.batch) if self.batch else None,
                     "batch_counts": dict(c), "totals": dict(t),
-                    "sheet_value": self.sheet_value, "sheet": cur,
+                    "sheet": cur,
                     "ng_count": len(self.ng_records), "alarm_seq": self.alarm_seq,
                     "seq_err": cur and next((s.seq_err for s in self.sheets if s.sid == cur["sid"]), None)}
 
@@ -1207,9 +990,7 @@ class AoiManager:
                 folders.append(p)
         if not folders:
             return {"folder": name or "", "photos": [], "total": 0, "page": 1, "pages": 1}
-        pon, table, _, _ = position_cfg(self.get_cfg())
-        ton, trows = tools_cfg(self.get_root)
-        by_order = {o: nm for nm, o, _ in trows}
+        by_order = dict({v: k for k, v in ORDERS.items()}, **{o: nm for nm, o, _ in tools_cfg(self.get_root)[1]})
         out = []
         for p in folders:
             files = sorted(f for f in os.listdir(p) if os.path.splitext(f)[1].lower() in VIEW_EXT and f.count("_") >= 3)
@@ -1221,15 +1002,14 @@ class AoiManager:
                 if parse_judge(orig) != "NG":
                     continue
                 seq = f.split("_")[0].lstrip("0") or "0"
-                where = ""
-                if ton:
-                    g = groups.get(f.split("_")[0], [])
-                    k = g.index(f) if f in g else 0
-                    where = by_order.get(shot_position(k, len(g), True), "")
-                elif pon:
-                    m = parse_master(orig)
-                    where = table.get(m, (0, ""))[1] if m is not None else ""
-                if pos and where != pos:
+                m = re.match(r"^(\d+)-(\d+)$", f.split("_")[2])
+                if m:
+                    order = shot_position(int(m.group(1)) - 1, int(m.group(2)))
+                else:                      # v4.4.8 以前的檔名沒有「共幾張」，只能照存下來的順序猜
+                    g = groups[f.split("_")[0]]
+                    order = shot_position(g.index(f), len(g))
+                where = by_order.get(order, "")
+                if pos and order != ORDERS.get(pos):
                     continue
                 try:
                     t = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(p, f))).strftime("%H:%M:%S")
@@ -1281,8 +1061,7 @@ class AoiManager:
     def shutdown(self):
         self.running = False
         with self.lock:
-            if self.batch and self.batch.get("end") is None:
-                self._finalize_all_locked()
+            self._flush_ng(force=True)
             self._save_state(force=True)
 
 

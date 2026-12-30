@@ -1011,7 +1011,6 @@ def state_for(e, q, role):
     s["web"] = {"allow_ops": bool(e.cfg["web"].get("allow_ops")), "port": e.cfg["web"].get("port")}
     p0 = (e.cfg.get("plcs") or [{}])[0]
     s["plc"] = {"poll_ms": s["plc"].get("poll_ms"), "ip": p0.get("ip", ""), "unit_id": p0.get("station", 0)}
-    a = e.cfg.get("aoi", {})
     ivs = e.iv4.snapshot()
     if ivs["connected"] and ivs["info"].get("program") is not None and ivs["info"].get("program_name"):
         e.aoi.set_prog_name(ivs["info"]["program"], ivs["info"]["program_name"])

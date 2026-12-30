@@ -16,7 +16,6 @@ import threading
 import datetime
 
 HIDE, VIEW, EDIT = 0, 1, 2
-LEVEL_TEXT = {HIDE: "隱藏", VIEW: "只能看", EDIT: "可以改"}
 
 VENDOR_USER = "siong"
 VENDOR_DEFAULT_PW = "siongtech106"
@@ -28,7 +27,6 @@ PERM_ITEMS = [
     ("prod.shift", "生產參數", "班別設定（班別名稱、時間、提示）", None, True, [2, 2, 1, 0]),
     ("prod.stop", "生產參數", "停機判斷秒數、停機原因清單", "downtime", True, [2, 2, 2, 0]),
     ("prod.reject", "生產參數", "剔除與警報數值（警報條件）", "reject", True, [2, 2, 2, 0]),
-    ("prod.delay", "生產參數", "照片傳送延遲補償", None, True, [2, 2, 2, 0]),
     ("data.file", "數據", "檔名與儲存資料夾", None, True, [2, 2, 2, 0]),
     ("data.manage", "數據", "資料管理：刪除、改名", None, True, [2, 2, 2, 0]),
     ("data.report", "數據", "給客戶的品質報告產生與內容", "report", True, [2, 2, 2, 0]),
@@ -85,7 +83,6 @@ BUTTONS = [
     ("files_tab", "資料管理分頁", 2),
     ("quit", "結束程式", 1),
 ]
-BUTTON_KEYS = [b[0] for b in BUTTONS]
 
 OEM_ALLOW = [("accounts", "設定主管、管理員、操作員的帳號和密碼"),
              ("perms", "調整主管以下各帳戶的權限"),
@@ -190,7 +187,6 @@ class Session:
         self.rank = rank      # acct 才有：1、2、3
         self.local = local    # 工業電腦視窗
         self.last = time.monotonic()
-        self.created = time.time()
         self.unlock = None    # 機械廠輸入的解鎖密碼（code）
 
 
@@ -828,14 +824,6 @@ class Auth:
             s.unlock = None
             self.event("機械廠結束解鎖", "設定")
 
-    def expire_sweep(self):
-        """定時呼叫：到期的臨時帳號、閒置的連線強制登出"""
-        with self.lock:
-            toks = list(self.sessions)
-        for t in toks:
-            self.get(t)
-
-
 def gen_password(n=8):
     chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
     return "".join(secrets.choice(chars) for _ in range(n))
@@ -849,15 +837,13 @@ PERM_INDEX = {x[0]: x for x in perm_items_all()}
 
 # 設定檔路徑 → 權限項目（儲存設定時檢查）
 CONFIG_PERM = [
-    ("aoi.position", "aoi.tools"), ("tools", "aoi.tools"), ("timing", "aoi.timing"), ("lsgain", "aoi.timing"), ("road", "aoi.dev"),
+    ("tools", "aoi.tools"), ("timing", "aoi.timing"), ("lsgain", "aoi.timing"), ("road", "aoi.dev"),
     ("shift", "prod.shift"), ("oee", "prod.oee"), ("backup", "data.backup"),
     ("alarm.resets", "alarm.reset"), ("alarm", "alarm.list"), ("plcs", "conn.plcs"), ("run_mode", "conn.plcs"),
-    ("aoi.ftp_ng_only", "aoi.dev"), ("iv4.auto_result", "aoi.dev"),
     ("reject_dev", "aoi.dev"), ("reject", "prod.reject"),
     ("downtime", "prod.stop"), ("report", "data.report"), ("notify", "feat.notify"), ("spc", "feat.spc"),
     ("file.prefix", "data.file"), ("file.folder", "data.file"),
     ("aoi.folder", "data.file"), ("aoi.name", "data.file"),
-    ("aoi.delay_ms", "prod.delay"),
     ("plc", "conn"), ("iv4", "conn"), ("ftp", "conn"), ("web", "conn"), ("device_map", "conn"),
     ("speed.wheels", "prod.circ"), ("speed.wheel", "prod.circ"),
     ("speed", "live.tags"), ("collect", "live.tags"), ("cfg_ver", "live.tags"),
