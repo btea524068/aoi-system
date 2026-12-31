@@ -33,7 +33,7 @@ class UI:
     def __init__(s, br, w=1366, h=768, local=True, **kw):
         s.ctx = br.new_context(viewport={"width": w, "height": h}, accept_downloads=True, **kw)
         if local: s.ctx.add_cookies([{"name": "daq_local", "value": E.app.local_token, "url": URL}])
-        s.p = s.ctx.new_page(); s.p.set_default_timeout(6000); s.p.expose_function("__hit", lambda k: HITS.__setitem__(k, HITS.get(k, 0) + 1)); s.p.add_init_script(REC); s.p.on("pageerror", lambda e: ERR.append((str(e) + " ｜" + (e.stack or ""))[:600])); s.p.on("request", lambda r: flib.APIS.add(r.method + " /" + r.url.split("?")[0].split("/", 3)[3]) if r.url.startswith(URL) else None); s.p.on("dialog", lambda d: d.dismiss())
+        s.p = s.ctx.new_page(); s.p.set_default_timeout(6000); s.p.expose_function("__hit", lambda k: HITS.__setitem__(k, HITS.get(k, 0) + 1)); s.p.expose_function("__toast", lambda k: TOASTS.append(k)); s.p.add_init_script(REC); s.p.add_init_script("addEventListener('DOMContentLoaded',()=>{const t=document.querySelector('#toast'); if(t) new MutationObserver(()=>{if(t.textContent) window.__toast(t.textContent)}).observe(t,{childList:true,characterData:true,subtree:true})})"); s.p.on("pageerror", lambda e: ERR.append((str(e) + " ｜" + (e.stack or ""))[:600])); s.p.on("request", lambda r: flib.APIS.add(r.method + " /" + r.url.split("?")[0].split("/", 3)[3]) if r.url.startswith(URL) else None); s.p.on("dialog", lambda d: d.dismiss())
         s.c = s.ctx.new_cdp_session(s.p); s.c.send("Profiler.enable"); s.c.send("Profiler.startPreciseCoverage", {"callCount": True, "detailed": True}); s.p.goto(URL); s.wait(900)
     def cov(s):
         for r in s.c.send("Profiler.takePreciseCoverage")["result"]:
@@ -74,6 +74,7 @@ class UI:
         with s.p.expect_download() as d: s.p.locator(q).first.click()
         f = os.path.join(OUT, "下載_" + re.sub(r"[\\/:*?\"<>|]", "_", d.value.suggested_filename)); d.value.save_as(f); return d.value.suggested_filename, open(f, "rb").read()
 
+TOASTS = []
 def recover(u):
     C.login("siong", E.auth.data["vendor"]["pw"] if isinstance(E.auth.data.get("vendor"), dict) else VENDOR[1]); u.reload(); u.p.evaluate("()=>fetch('/api/logout',{method:'POST'})"); u.reload(); u.login("siong", VPW()); u.go("mon", "chart")
 def VPW(): return "vend5678" if C.login("siong", "vend5678")[0] == 200 else VENDOR[1]
@@ -103,7 +104,7 @@ def u_mon(u):
     ck("C19", "指示燈：PLC、AOI 亮", "on" in p.locator("#lampPlc").get_attribute("class") and "on" in p.locator("#lampAoi").get_attribute("class"), ""); A.set("M", 4, 1); u.go("mon", "chart"); u.wait(700); ck("C19", "異常燈亮", "on" in p.locator("#lampAlarm").get_attribute("class"), ""); A.set("M", 4, 0)
 
 def u_shift(u):
-    p = u.p; u.click("#btnShift"); ck("H01", "換班視窗：預設照時間該接的班", u.v("#shTo") == E.shifts.expected(), u.v("#shTo"), u.shot("09_換班")); w = [n for n in ("早班", "中班", "夜班") if n != E.shifts.expected()]; u.sel("#shTo", w[0]); u.ok("確認換班", 700); ck("H01", "跟時間不符：跳提醒", "不符" in u.t("#modalTitle"), u.t("#modalBody"), u.shot("10_班別不符")); u.ok("仍用", 900); eq("H01", "仍用這一班", E.shifts.st["cur"], w[0]); u.go("mon", "shift"); u.click("#shSwitch"); u.sel("#shTo", w[1]); u.ok("確認換班", 700); u.ok("改選", 900); eq("H01 H03", "改選正確的班", (E.shifts.st["cur"], len(E.shifts.st["hist"])), (E.shifts.expected(), 1)); u.wait(700); ck("H07", "班別統計頁", w[0] in u.t("#shToday") and "進行中" in u.t("#shToday"), u.t("#shToday"), u.shot("11_班別統計"))
+    p = u.p; u.click("#btnShift"); ck("H01", "換班視窗：預設照時間該接的班", u.v("#shTo") == E.shifts.expected(), u.v("#shTo"), u.shot("09_換班")); w = [n for n in ("早班", "中班", "夜班") if n != E.shifts.expected()]; u.sel("#shTo", w[0]); u.ok("確認換班", 700); ck("H01", "跟時間不符：只提醒，不跳紅色「失敗」", "失敗" not in TOASTS, TOASTS[-3:]); ck("H01", "跟時間不符：跳提醒", "不符" in u.t("#modalTitle"), u.t("#modalBody"), u.shot("10_班別不符")); u.ok("仍用", 900); eq("H01", "仍用這一班", E.shifts.st["cur"], w[0]); u.go("mon", "shift"); u.click("#shSwitch"); u.sel("#shTo", w[1]); u.ok("確認換班", 700); u.ok("改選", 900); eq("H01 H03", "改選正確的班", (E.shifts.st["cur"], len(E.shifts.st["hist"])), (E.shifts.expected(), 1)); u.wait(700); ck("H07", "班別統計頁", w[0] in u.t("#shToday") and "進行中" in u.t("#shToday"), u.t("#shToday"), u.shot("11_班別統計"))
     for v in ("sheets", "rate", "oee"): u.click('#shWhat [data-v="%s"]' % v, 300); ck("H07", "7 天表切換：" + v, "on" in p.locator('#shWhat [data-v="%s"]' % v).get_attribute("class") and u.t("#sh7"), u.t("#sh7")[:80])
 
 def u_aoi(u):
@@ -288,6 +289,7 @@ def u_remote(br):
 def u_misc(br, u):
     """自動登出、權限頁鎖住顯示、程式沒回應、結束程式"""
     p = u.p; s = [x for x in E.auth.sessions.values() if x.user == "siong" and x.local]; C.login("siong", VPW()); C.post("/api/auth/save", {"autologout": {"enabled": True, "minutes": 1}}); u.go("set", "pub", 700); [setattr(x, "last", x.last - 100) for x in E.auth.sessions.values()]; ck("M03", "閒置太久：自動登出並離開設定頁", wait(lambda: u.t("#userChip") == "未登入", 5) and not u.vis("#pg-set-pub"), u.t("#userChip"))
+    ck("T01", "全程跳出的提示都有寫原因（沒有只寫「失敗」的）", len(TOASTS) > 100 and not [x for x in TOASTS if x.strip() in ("失敗", "undefined", "null", "")], (len(TOASTS), sorted(set(TOASTS))))
     ck("T01", "整個測試過程沒有程式錯誤（JS）", not ERR, ERR[:5]); C.login("siong", VPW()); C.post("/api/auth/save", {"autologout": {"enabled": False, "minutes": 10}}); u.login("siong", VPW()); u.go("mon", "chart"); u.click("#btnStart", 1500); done_ = threading.Event(); E.app.quit_cb = done_.set; u.click("#btnQuit"); u.ok("取消"); ck("A05", "取消就不結束", not done_.is_set(), ""); u.click("#btnQuit"); u.cov(); u.ok(ms=1500); ck("A05", "結束程式：畫面顯示可以關閉", done_.is_set() and "程式已結束" in p.inner_text("body"), p.inner_text("body")[:60], u.shot("56_結束程式")); n = E.rec_name; stopev.set(); E.shutdown(); ck("A05", "記錄中的檔案自動存檔", E.last_saved and E.last_saved["name"] == n, E.last_saved)
 
 EXTRA_UI = globals().get("EXTRA_UI", ())

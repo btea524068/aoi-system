@@ -534,7 +534,7 @@
       if (r && r.need_login) {
         return new Promise(function (res) { loginBox(r.error, function () { post(path, body).then(res); }, function () { res(r); }); });
       }
-      if (r && r.ok === false) toast(r.error || '失敗', true);
+      if (r && r.ok === false && !r.mismatch) toast(r.error || '失敗', true);
       return r;
     }).catch(function (e) { toast(e.message, true); });
   }
