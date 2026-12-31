@@ -104,8 +104,6 @@ class ShotMapper:
             if lo is not None and self.t_now is not None:
                 self.bad.append((lo, self.t_now))
             self.ev("IV4 漏掉 %d 次觸發（觸發錯誤），這段時間的紙判「未檢查」" % n)
-        elif self.trig_err is not None and e < self.trig_err:
-            pass  # IV4 統計被重置
         self.trig_err = e
         self.t_at_err = self.t_now
 
@@ -139,7 +137,6 @@ class ShotMapper:
         n = (wr - self.last_wr) % MOD
         if n > RING:
             self.ev("PLC 紙張紀錄漏讀 %d 筆（讀取太慢），這些紙沒有判定" % (n - RING))
-            self.last_wr = (wr - RING) % MOD
             self.dropped += n - RING
             n = RING
         now = self.clock()

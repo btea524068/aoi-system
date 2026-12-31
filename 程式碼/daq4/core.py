@@ -1236,7 +1236,6 @@ class Engine:
         self.sheet_judged[(f["batch"], f["seq"])] = (self.shifts.st["since"], self.shifts.st["day"], judge)
         while len(self.sheet_judged) > 1000:
             self.sheet_judged.popitem(last=False)
-        self.rejector.on_batch(f["batch"])
         self.spc.on_batch(f["batch"])
         vals = [v for vs in (f.get("values") or []) for v in (vs or [])]
         self.spc.add(f["seq"], vals)
@@ -1321,7 +1320,6 @@ class Engine:
         b = self.aoi.batch
         if b and b.get("end") is None:
             self.speed_log.on_batch(b["name"])
-            self.rejector.on_batch(b["name"])
             self.spc.on_batch(b["name"])
             if conn:
                 self.speed_log.add(nowts, speed, setv)
@@ -1827,7 +1825,7 @@ class Engine:
 
     def clear_aoi(self, who=""):
         n = self.aoi.clear_records()
-        self.rejector.reset("")
+        self.rejector.reset()
         self.spc.on_batch("")
         self.speed_log.on_batch("")
         if who:
