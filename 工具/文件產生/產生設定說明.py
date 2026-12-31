@@ -10,7 +10,7 @@ IMG = os.path.join(D, "圖")
 SRC = os.environ.get("CROPS", "/home/claude/w/crops")
 SHOT = os.environ.get("SHOTS", "/home/claude/w/shots")
 os.makedirs(IMG, exist_ok=True)
-G.VER = "v4.4.8"
+G.VER = "v4.4.9"
 FONT = ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 26)
 RED = (220, 30, 30)
 
@@ -133,7 +133,7 @@ s.append(step(9, "看處理時間，填到軟體", "按［運轉］回到運轉�
           ("→", "處理時間填到軟體「設定 › AOI › 拍照時機 › IV4 處理時間」")]) +
     G.BOX("tip", "", "軟體也會從 IV4 讀處理時間（自動傳送的詳細格式帶處理時間，" + M + " 440／9-162 頁）。"),
     M + " 184（5-4 頁）"))
-iv = ("<h1>IV4 相機設定（只在 IV4 上改）</h1><div class=\"meta\">AOI生產優化系統 v4.4.8　·　照順序做，一步一張圖，紅框＝要按或要改的地方，編號對下面的表　·　"
+iv = ("<h1>IV4 相機設定（只在 IV4 上改）</h1><div class=\"meta\">AOI生產優化系統 v4.4.9　·　照順序做，一步一張圖，紅框＝要按或要改的地方，編號對下面的表　·　"
       "圖是《IV4 系列使用者手冊》裡的畫面，你的機器名稱、數字會不一樣</div>" +
       G.BOX("warn", "開始前", "<ol><li>先用 SD 卡備份一次（換 IV4 時還原用）。</li><li>工業電腦上的 AOI 軟體要開著（第 3 步連接測試要用）。</li>"
             "<li>第 7 步「後台拍攝」要等 PLC 程式改好才開。</li></ol>") + "".join(s))
@@ -150,7 +150,7 @@ w.append(step(2, "IV4、FTP", "設定 → 連線 → AOI 連線（FTP 伺服器�
     fig(copy(SHOT + "/s2_iv4.png", "sw2.png"), "AOI 連線") +
     todo([("1", "IV4 IP 位址：填《IV4 相機設定》第 1 步抄的 IP"), ("2", "IV4 通訊埠：<b>8500</b>"), ("3", "FTP 伺服器：<b>開啟</b>"),
           ("4", "FTP 埠：<b>21</b>（IV4 第 3 步填一樣的）"), ("5", "FTP 帳號（密碼按［變更密碼］）：IV4 第 3 步填一樣的"),
-          ("6", "每張判定結果：<b>IV4 自動傳送（8500 埠，建議）</b>"), ("7", "<b>打勾</b>「IV4 只用 FTP 傳 NG 照片」")]),
+          ("—", "每張判定結果不用選：軟體連上 IV4 後自己開自動傳送（8500 埠），照片只收 NG 就好（IV4 第 4 步）")]),
     "IV4 自動傳送：" + M + " 424、432（9-146、9-154 頁）"))
 w.append(step(3, "取樣週期", "設定 → 即時數據 → 採集方式",
     fig(copy(SHOT + "/s3_poll.png", "sw3.png"), "採集方式") +
@@ -196,7 +196,7 @@ w.append(step(10, "確認 IV4 送來的字串", "AOI → 相機設定 → 最近
     fig(copy(SHOT + "/s9_raw.png", "sw8.png"), "最近收到的自動傳送字串", 50) +
     todo([("1", "跑紙後這裡要出現像 <code>RT,01234,OK,10000000,00013,006,01,OK,0000080 …</code> 的字串。不一樣就拍給我")]),
     M + " 439、440（9-161、9-162 頁）"))
-sw = ("<h1>AOI 軟體設定</h1><div class=\"meta\">AOI生產優化系統 v4.4.8　·　在工業電腦上用廠商帳號登入後改　·　紅框＝要改的地方，編號對下面的表</div>" +
+sw = ("<h1>AOI 軟體設定</h1><div class=\"meta\">AOI生產優化系統 v4.4.9　·　在工業電腦上用廠商帳號登入後改　·　紅框＝要改的地方，編號對下面的表</div>" +
       G.BOX("warn", "順序", "先做《PLC 修改說明》→《IV4 相機設定》→ 這份。") + "".join(w))
 
 G.DOCS.clear()

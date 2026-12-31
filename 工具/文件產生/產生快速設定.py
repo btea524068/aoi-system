@@ -3,7 +3,7 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import 產生說明文件 as G
-G.VER = "v4.4.8"
+G.VER = "v4.4.9"
 
 def im(p, cap):
     return '<figure style="margin:0;break-inside:avoid;width:49%%;display:inline-block;vertical-align:top"><img src="圖/%s" style="width:100%%;border:1px solid #c9d1dc"><figcaption style="font-size:8.5pt;color:#5b6678">%s</figcaption></figure>' % (p, cap)
@@ -30,7 +30,7 @@ iv = tbl([
 
 sw = tbl([
  ("1", "設定 → 連線 → 運轉模式、PLC 清單", "選<b>單機</b>或<b>連線</b>。AOI(FX5U)（連線模式加糊箱機）：SLMP TCP 或 MODBUS/TCP，IP、埠號跟 GX Works3 一樣，自動連線打勾，［測試連線］要已連線"),
- ("2", "設定 → 連線 → AOI 連線", "IV4 IP＝IV4 第 1 步的；埠 <b>8500</b>；FTP 開啟、埠 <b>21</b>、帳密同 IV4；每張判定結果＝<b>IV4 自動傳送</b>；<b>勾</b>「只用 FTP 傳 NG 照片」"),
+ ("2", "設定 → 連線 → AOI 連線", "IV4 IP＝IV4 第 1 步的；埠 <b>8500</b>；FTP 開啟、埠 <b>21</b>、帳密同 IV4"),
  ("3", "設定 → 即時數據 → 採集方式", "取樣週期 <b>500</b> ms"),
  ("4", "設定 → AOI → 檢查按鈕、線速度校正", "開始 <b>M1</b>、停止 <b>M2</b>、ALARM <b>M4</b>；校正係數 <b>D420</b>，先寫 <b>1</b>；未檢查的紙：計數＋ALARM"),
  ("5", "設定 → AOI → 拍照時機", "只填兩個：鏡頭到紙板高度 <b>230</b>、光電到相機 <b>300</b>（用尺量）。視野、間距、糊面長度軟體和光電自己來。先［儲存設定］再［寫入 PLC］；算式不能是紅字"),
@@ -39,7 +39,7 @@ sw = tbl([
 ]) + grid(("sw2.png", "②AOI 連線"), ("sw3.png", "③取樣週期"), ("sw5.png", "⑤拍照時機＋每張紙紀錄"), ("sw6.png", "⑥位置 → 工具"))
 
 warn = G.BOX("warn", "400 張/分來不來得及", "一張紙拍幾張 × IV4 處理時間 ≤ 150 ms × 0.8 ＝ 120 ms。糊面 350：6 張 × 14 ms ＝ 84 ms 可以；糊面 700：10 張 × 14 ms ＝ 140 ms <b>來不及</b>。軟體拍照時機頁會直接算（紅字＝來不及）。")
-body = ("<h1>快速設定（IV4 端＋AOI 端）</h1><div class=\"meta\">AOI生產優化系統 v4.4.8　·　順序：PLC → IV4 → AOI 軟體　·　細節與手冊頁碼見另外三份　·　紅框＝要動的位置</div>" + warn +
+body = ("<h1>快速設定（IV4 端＋AOI 端）</h1><div class=\"meta\">AOI生產優化系統 v4.4.9　·　順序：PLC → IV4 → AOI 軟體　·　細節與手冊頁碼見另外三份　·　紅框＝要動的位置</div>" + warn +
         "<h2>A. IV4 端（在 IV4 上改）</h2>" + iv + "<h2>B. AOI 端（工業電腦軟體，用廠商帳號登入）</h2>" + sw)
 G.DOCS.clear(); G.DOCS["快速設定"] = body
 G.build()

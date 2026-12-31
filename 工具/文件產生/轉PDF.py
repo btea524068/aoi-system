@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 import os,sys
 from playwright.sync_api import sync_playwright
-T="/home/claude/w/pkg448/AOI生產優化系統_v4.4.8"
-new='''v4.4.8（2026-12-31）
+T="/home/claude/w/pkg448/AOI生產優化系統_v4.4.9"
+new='''v4.4.9（2026-12-31）
   依 243 項功能清單重新完整測試，找到並修正下面這些錯誤（v4.4.7 和更早的版本都有）。每一項都有測試證據，見「完整測試報告」。
   修正：照片和判定
   - 照片對到別張紙，而且沒有任何提示：糊面較長（約 600 mm 以上），或車速快、IV4 判定較慢時會發生。
@@ -38,9 +38,9 @@ new='''v4.4.8（2026-12-31）
 
 '''
 p=T+"/更新紀錄.txt"; s=open(p,encoding="utf-8-sig").read()
-if "v4.4.8（" not in s:
+if "v4.4.9（" not in s:
     s=s.replace("v4.4.7（2026-12-23）",new+"v4.4.7（2026-12-23）",1); open(p,"w",encoding="utf-8-sig",newline="").write(s.replace("\r\n","\n").replace("\n","\r\n"))
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]); g=b.new_page()
     for n in ("IV4 相機設定","PLC 修改說明","快速設定","軟體設定"):
-        h=T+"/說明文件/%s v4.4.8.html"%n; g.goto("file://"+h); g.wait_for_timeout(500); g.pdf(path=h[:-5]+".pdf",format="A4",print_background=True,prefer_css_page_size=True,display_header_footer=True,header_template="<div></div>",footer_template='<div style="width:100%%;font-size:8pt;color:#6a7688;padding:0 15mm;display:flex;justify-content:space-between"><span>AOI生產優化系統 v4.4.8　%s</span><span>第 <span class="pageNumber"></span> / <span class="totalPages"></span> 頁</span></div>'%n)
+        h=T+"/說明文件/%s v4.4.9.html"%n; g.goto("file://"+h); g.wait_for_timeout(500); g.pdf(path=h[:-5]+".pdf",format="A4",print_background=True,prefer_css_page_size=True,display_header_footer=True,header_template="<div></div>",footer_template='<div style="width:100%%;font-size:8pt;color:#6a7688;padding:0 15mm;display:flex;justify-content:space-between"><span>AOI生產優化系統 v4.4.9　%s</span><span>第 <span class="pageNumber"></span> / <span class="totalPages"></span> 頁</span></div>'%n)
