@@ -17,7 +17,7 @@ for mode, ui in (("link", "test_v446_ui"), ("solo", "test_v444_ui"), ("link", "t
     time.sleep(6); run(ui, env=e); d.kill(); port += 100
 # 完整功能測試：242 項清單，每一項留證據；最後 fcheck 核對有沒有漏（清單、API、按鈕、欄位、函式）
 H = os.path.join(H, "完整測試"); F = os.path.join(OUT, "完整測試"); e = dict(os.environ, FOUT=F)
-for n, t in (("fback1", 400), ("fback2", 400), ("fback3", 400), ("fback4", 600), ("fback5", 900), ("fold", 900), ("fui", 1500), ("fui3", 900)): run(n, env=e, t=t)
+for n, t in (("fback1", 400), ("fback2", 400), ("fback3", 400), ("fback4", 600), ("fback5", 900), ("fback6", 300), ("fold", 900), ("fui", 1500), ("fui3", 900)): run(n, env=e, t=t)
 for m in ("abort", "error", "empty"): run("fui2", env=dict(e, MODES=m, UT="_" + m), t=1200, tag=m)
 run("fcheck", (F,), env=e)
 open(os.path.join(OUT, "結果.txt"), "w", encoding="utf-8").write("\n".join(rows)); sys.exit(bool(bad))
