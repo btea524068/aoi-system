@@ -244,6 +244,8 @@ p.evaluate("()=>fetch('/api/logout',{method:'POST'})"); u.reload(); u.login("bos
 with F(spc=(200, {"batch": "x", "rows": [{"name": "寬", "lo": 1, "hi": 2, "n": 5, "mean": 1.5, "std": .1, "min": 1, "max": 2, "cp": 1.1, "cpk": 0.9, "trend": [1, 2]}]})): u.go("aoi", "spc", 700); ck("M08 K08", "SPC 只能看：上下限鎖住、沒有儲存鈕", p.locator('[data-spc="0"]').first.is_disabled() and not u.vis("#btnSpcSave"), "")
 pk.clear(); pk.update(J.loads(kp)); p.evaluate("()=>fetch('/api/logout',{method:'POST'})"); u.reload(); u.login("siong", VPW())
 # 還沒登入、第一次開啟
+p.route("**/api/aoi/ng?*", lambda x: x.fulfill(status=200, content_type="application/json", body=J.dumps({"folder": "批", "head": ["速度"], "rows": [{"time": "08:00:01", "seq": 7, "no": None, "photos": 2, "ng_photos": 1, "values": ["1"]}, {"time": "08:00:02", "seq": 8, "no": 1234, "photos": 2, "ng_photos": 1, "values": ["2"]}]})))
+u.go("aoi", "home"); u.go("aoi", "ng", 900); ck("F17", "NG 分析：PLC 沒給張號的紙顯示 #序號，有張號的照張號", "#7" in u.t("#ngBody") and "1,234" in u.t("#ngBody"), u.t("#ngBody")); p.unroute("**/api/aoi/ng?*"); u.cov()
 with F(whoami="斷"):
     p.goto(URL); u.wait(2600)
 u.wait(2500); ck("A03", "畫面比程式早開：每 2 秒自動再試，程式好了就進得去", u.t("#verTop") != "" and js("document.getElementById('verTop').textContent").startswith("v4"), u.t("#verTop")); u.cov()
