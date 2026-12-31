@@ -1653,9 +1653,9 @@ class Engine:
         folder = str(self.cfg.get("report", {}).get("folder") or "品質報告")
         if not os.path.isabs(folder):
             folder = os.path.join(self.base, folder)
-        sub = "_".join(x for x in (info.get("customer", ""), info.get("factory", "")) if x and x != orders_mod.NO_FACTORY)
+        sub = aoi_mod.join_name([x for x in (info.get("customer", ""), info.get("factory", "")) if x != orders_mod.NO_FACTORY])
         if sub:
-            folder = os.path.join(folder, "".join(c for c in sub if c not in '\\/:*?"<>|'))
+            folder = os.path.join(folder, sub)
         p = report_mod.write_report(folder, info, html_text)
         self.last_report = p
         self.event("品質報告已產生：%s%s" % (os.path.basename(p), "（批次結束自動產生）" if auto else ""), "AOI")
@@ -2259,6 +2259,7 @@ class Engine:
         if self.collecting:
             return
         self.collecting = True
+        self.rec_bad = False
         self.chart_points = []
         self.chart_t0 = None
         self.chart_session += 1
@@ -2291,9 +2292,7 @@ class Engine:
         folder = self.output_dir()
         os.makedirs(folder, exist_ok=True)
         od = self.orders.current()
-        parts = [od["customer"], od["factory"], od["version"], self.cfg["file"]["prefix"]]
-        parts = [sanitize_prefix(x) for x in parts if str(x or "").strip()]
-        base = "_".join(parts + [now.strftime("%Y%m%d_%H%M%S")])
+        base = aoi_mod.join_name([od["customer"], od["factory"], od["version"], sanitize_prefix(self.cfg["file"]["prefix"])]) + now.strftime("_%Y%m%d_%H%M%S")
         name = base + ".csv"
         n = 2
         while os.path.exists(os.path.join(folder, name)):
@@ -2352,6 +2351,9 @@ class Engine:
                 os.fsync(self.rec_fp.fileno())
             except OSError:
                 pass
+            if self.rec_bad:
+                self.rec_bad = False
+                self.event("記錄檔可以寫入了，繼續記錄（中間寫不進去的沒有存到）", "記錄")
             self.rec_rows += 1
             self.trigger_count += 1
             if line is not None:
@@ -2359,7 +2361,9 @@ class Engine:
                     self.chart_t0 = now
                 self.chart_points.append(((now - self.chart_t0).total_seconds(), line))
         except OSError as e:
-            self.event("寫入檔案失敗：%s（檔案是否被 Excel 開啟中？）" % e, "異常")
+            if not self.rec_bad:      # 每次取樣都會再試，同一個原因只寫一筆，不洗掉其他事件
+                self.rec_bad = True
+                self.event("寫入檔案失敗：%s（檔案是否被 Excel 開啟中？）" % e, "異常")
 
     def _finish_file(self, reason, cat="記錄"):
         """存檔並結束採集中狀態；曲線和速度陣列保留到下次開始"""
@@ -2779,11 +2783,23 @@ class Engine:
                 p = os.path.join(folder, n)
                 if n.lower().endswith(".csv") and os.path.isfile(p):
                     st = os.stat(p)
-                    out.append({"name": n, "size": st.st_size, "mtime": st.st_mtime,
+                    out.append({"name": n, "order": self._rec_order(p, n), "size": st.st_size, "mtime": st.st_mtime,
                                 "mtime_text": datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
                                 "recording": n == self.rec_name})
         out.sort(key=lambda x: x["mtime"], reverse=True)
         return out
+
+    @staticmethod
+    def _rec_order(p, n):
+        """檔名太長、客戶名稱被縮短過的檔案，從內容讀出完整的客戶、廠、版號；其他的看檔名就知道"""
+        if len(n) < aoi_mod.NAME_MAX:
+            return None
+        try:
+            with open(p, encoding="utf-8-sig", newline="") as f:
+                r = csv.reader(f)
+                return next(r)[1:4] == ["客戶", "廠", "版號"] and next(r)[1:4] or None
+        except (OSError, ValueError, csv.Error, StopIteration):
+            return None
 
     def safe_file_path(self, name):
         name = os.path.basename(str(name))

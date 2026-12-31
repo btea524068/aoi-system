@@ -83,6 +83,16 @@ def w_three():
         q = sheetmap.ShotMapper(lambda m: 0); L_ = []; q._lost = lambda n_, t: L_.append(n_); q.k = 1000; q.shots.append(s_); q.sure = True; [q.long.append(bh) for _ in range(q.long.maxlen)]; q.prev = None; q._estimate_k(501, (1000 - bh + 500) % sheetmap.MOD, 500); eq("F07", "一直落後 %d 張照片、一張紙拍 %d 張：修正 %d 張（整張整張修，留一張）" % (bh, s_, wn), sum(L_), wn)
     sh = core.default_config()["shift"]; sh["list"][0]["end"] = "25:00"; ck("H04", "下班時間打錯會擋", any("第 1 班時間" in x for x in shifts.check_cfg(sh, {})), shifts.check_cfg(sh, {}))
 
+def w_name():
+    """名稱很長時的檔名：Windows 整個路徑 260 字以內，內容照樣寫完整名稱"""
+    import aoi as A_; J = A_.join_name; L = ["很長的客戶名稱股份有限公司" * 3 + "甲", "很長的廠名第二廠區" * 4 + "南北東西", "V-2026-很長的版號-" * 3, "一號機"]
+    eq("C03 F03", "一般名稱不動、特殊字元換掉、空的略過", (J(["甲公司", "一廠", "V001", "一號機"]), J(["A/B", "", None, "x:y"])), ("甲公司_一廠_V001_一號機", "A_B_x_y")); j = J(L); eq("C03 F03", "太長：縮到 70 字，四段都還在，短的不縮", (len(j), j.count("_"), j.endswith("_一號機")), (70, 3, True)); eq("C03", "剛好 70 字不縮、71 字縮 1 個", (J(["a" * 34, "b" * 35]), len(J(["a" * 35, "b" * 35]))), ("a" * 34 + "_" + "b" * 35, 70))
+    e = engine(conn=True); wait(lambda: e.state == "已連線"); e.orders.quick(*L[:3]); e.press_toggle("start_btn"); ok = wait(lambda: e.rec_rows > 1, 6); n = e.rec_name; e.press_toggle("stop_btn"); wait(lambda: not e.collecting, 5); p = os.path.join(e.output_dir(), n or "x")
+    R = list(csv.reader(open(p, encoding="utf-8-sig"))) if n else []; ck("C03 C02", "客戶、廠、版號都很長：記錄得到，內容是完整名稱", ok and len(n) <= 95 and R[1][1:4] == L[:3], (n, R[1][1:4] if R else "")); f = [x for x in e.list_files() if x["name"] == n][0]; eq("C15", "清單帶完整的客戶、廠、版號（給篩選用）", f["order"], L[:3])
+    open(os.path.join(e.output_dir(), "x" * 80 + ".csv"), "w").write("a,b\n1,2\n"); open(os.path.join(e.output_dir(), "y" * 80 + ".csv"), "w").close(); eq("C15", "別的 CSV、空檔不會出錯", [x["order"] for x in e.list_files() if x["name"][0] in "xy"], [None, None])
+    b = e.aoi.start_batch("測試"); e.aoi.on_mapped({"no": 1, "flags": 0, "why": None, "results": [{"judge": "NG", "tools": {}, "values": [], "no": 1}]}); e.aoi.on_file("x/" + "IV4_00001_003_NG_20261231_165006.jpg", b"1"); d = os.path.join(e.aoi.root(), b); ph = [x for x in os.listdir(d) if x.endswith(".jpg")]; rp = e.make_report(b); rp = rp if isinstance(rp, str) else e.last_report
+    mx = max(len(os.path.join("C:\\AOI生產優化系統\\資料\\AOI影像", b, x)) for x in ph); rl = len("C:\\AOI生產優化系統\\資料\\" + os.path.relpath(rp, e.base)) + 4; ck("F03 K02", "照片、報告的完整路徑在 Windows 260 字以內", len(ph) == 1 and mx < 200 and rl < 240 and os.path.exists(rp), (b, ph, mx, rl)); stop(e)
+
 def w_trace():
     """固定劇本，每一步跟標準答案比（標準答案逐項看過才存）；糊箱機另外用隨機模擬對真正的答案"""
     import importlib.util, random
@@ -107,6 +117,6 @@ def w_trace():
         r = [sim(s, size, road, poll, start=start) for s in range(5)]; ck("G04 G05", "模擬 1.5 萬張：每捆 %d 張、路上 %d 張、每次讀隔 1～%d 張、從第 %d 張開始：捆號、張數、NG 第幾張全對" % (size, road, poll, start), all(x[0] > 50 and not x[1] and x[2] <= 1 for x in r), r)
 
 ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
-for f in (w_aoi, w_auth, w_core, w_files, w_misc, w_two, w_three, w_trace):
+for f in (w_aoi, w_auth, w_core, w_files, w_misc, w_two, w_three, w_name, w_trace):
     if not ONLY or f.__name__ in ONLY: section(f)
 sys.stdout.flush(); os._exit(done())

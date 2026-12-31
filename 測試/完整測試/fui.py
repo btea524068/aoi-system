@@ -292,12 +292,13 @@ def look_all(u, name, sizes, skip=()):
                 u.click('#sub-%s .pills a[data-sub="%s"]' % (tab, sub), 900); r = [x for x in u.p.evaluate(CLIP) + u.p.evaluate(BOX) + u.p.evaluate(LOOK) if not x.startswith(skip or ("\0",))]; ck("T02", "%s %d×%d %s／%s：沒有字被切、看得清楚" % (name, w, h, tab, sub), not r, sorted(set(r))[:6], u.shot("資料_%s_%d_%s_%s" % (name, w, tab, sub)))
     u.p.set_viewport_size({"width": 1366, "height": 768}); u.wait(300)
 def u_data1(u): look_all(u, "有生產資料", ((1280, 720), (1366, 768)))
+def p_n(u): return u.p.locator("#fileBody [data-view]").count()
 def u_long(u):
     """名稱、備註填到上限的長度，異常內容和事件也很長"""
     o = E.orders; old = o.current(); L40 = "很長的客戶名稱股份有限公司" * 3 + "甲"; c0 = json.loads(json.dumps(E.cfg.get("alarm", {}).get("list", [])))
     r = o.quick(L40, "很長的廠名第二廠區" * 4, "V-2026-很長的版號-" * 3, "很長的備註，" * 16, 777); E.event("很長的事件內容，" * 25, "操作"); setc(E, lambda c: c["alarm"]["list"].append({"plc": "aoi", "key": "M451", "code": "E0451", "text": "很長的異常內容，" * 8, "action": "很長的處理方式，" * 8, "level": "停機", "reason": "其他"})); A.set("M", 451, 1); u.wait(1500)
-    ck("T02", "測試資料有放進去", o.current()["customer"] == L40, (r, o.current())); look_all(u, "名稱填到上限", ((1280, 720), (1366, 768)), ("欄位放不下", "選單放不下")); A.set("M", 451, 0); setc(E, lambda c: c["alarm"].update(list=c0))
-    cid = [c["id"] for c in o.snapshot()["customers"] if c["name"] == L40][0]; o.quick(old["customer"], old["factory"], old["version"]); o.delete_customer(cid); u.wait(1200)
+    ck("T02", "測試資料有放進去", o.current()["customer"] == L40, (r, o.current())); u.go("mon", "chart"); u.click("#btnStart", 1500); u.click("#btnStop", 1200); hd = lambda s: s.rsplit("_", 2)[0]; u.go("set", "pub", 700); pv = (u.t("#recPreview"), u.t("#aoiPreview")); b_ = E.aoi.start_batch("測試"); E.aoi.end_batch("測試"); rn = E.last_saved["name"] if E.last_saved else ""; ck("C03 N01", "檔名預覽跟實際存的一樣（名稱很長）", hd(pv[0]) == hd(rn) and hd(pv[1]) == hd(b_), (pv, rn, b_)); os.rmdir(os.path.join(E.aoi.root(), b_)) if not os.listdir(os.path.join(E.aoi.root(), b_)) else None; u.go("mon", "rec", 700); u.sel("#recFC", L40, 500); n1_ = p_n(u); u.sel("#recFF", index=1, ms=500); ck("C15", "名稱被縮短的檔，用客戶、廠篩選找得到", n1_ == p_n(u) == 1, (n1_, p_n(u))); u.sel("#recFC", "甲公司", 500); ck("C15", "選別的客戶就不列", L40[:9] not in u.t("#fileBody"), u.t("#fileBody")); u.sel("#recFC", "", 500); fs_ = [x for x in __import__("glob").glob(E.cfg["file"]["folder"] + "/**/很長的客戶*.csv", recursive=True)]; ck("C03", "最長的客戶、廠、版號：照樣能記錄、檔名完整", len(fs_) == 1 and os.path.getsize(fs_[0]) > 50, [os.path.basename(x) for x in fs_]); look_all(u, "名稱填到上限", ((1280, 720), (1366, 768)), ("欄位放不下", "選單放不下")); A.set("M", 451, 0); setc(E, lambda c: c["alarm"].update(list=c0))
+    [os.remove(x) for x in fs_]; cid = [c["id"] for c in o.snapshot()["customers"] if c["name"] == L40][0]; o.quick(old["customer"], old["factory"], old["version"]); o.delete_customer(cid); u.wait(1200)
 
 def u_pages(br, u):
     """每一頁：沒有字被切、沒有程式錯誤，兩種大小、單機和連線"""

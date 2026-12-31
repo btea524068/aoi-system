@@ -70,6 +70,18 @@ def safe_name(s, default="photo"):
     return s or default
 
 
+NAME_MAX = 70  # 客戶_廠_版號_名稱 合起來最多幾個字。Windows 整個路徑只能 260 字，還要留給資料夾、日期時間、照片檔名
+
+
+def join_name(parts):
+    """組檔名開頭：不能用的字換成 _；太長時從最長的那一段縮短（畫面 app.js 的 joinName 要一樣）"""
+    parts = [x for x in (safe_name(p, "") for p in parts if p) if x]
+    while sum(map(len, parts)) + len(parts) - 1 > NAME_MAX:
+        i = max(range(len(parts)), key=lambda k: len(parts[k]))
+        parts[i] = parts[i][:-1].rstrip(" .")
+    return "_".join(parts)
+
+
 def batch_key(name, path=""):
     """資料夾新舊：看檔名後面的 日期_時間（客戶名稱在前面，不能直接照名稱排）；被改過名的看修改時間"""
     m = re.search(r"(\d{8}_\d{6})(?:_(\d+))?$", str(name))
@@ -242,9 +254,7 @@ class AoiManager:
                 parts = [od.get("photo_prefix")]  # 這個客戶＋廠設定了自訂開頭
             else:
                 parts = [od.get("customer"), od.get("factory"), od.get("version"), cfg.get("name", "")]
-            parts = [safe_name(x, "") for x in parts if str(x or "").strip()]
-            parts = [x for x in parts if x]
-            name = "_".join(parts + [now.strftime("%Y%m%d_%H%M%S")]) if parts else now.strftime("%Y%m%d_%H%M%S")
+            name = "_".join(x for x in (join_name(parts), now.strftime("%Y%m%d_%H%M%S")) if x)
             root = self.root()
             path = os.path.join(root, name)
             n = 2

@@ -704,6 +704,7 @@
 
   // ---- 設定｜訂單管理（三欄）
   function renderOrders() {
+    recPreview(); aoiPreview();   // 換客戶、版號時，公共頁的檔名預覽跟著換
     if (!$('#ordNow')) return;
     var cur = S.ord.current || {}, cc = custById(cur.cid), xf = facOf(cur.fid);
     $('#ordNow').innerHTML = '客戶 <b>' + esc(cc ? cc.name : '（不選）') + '</b>　廠 <b>' + esc(xf ? xf.f.name : '－') + '</b>　版號 <b class="mono">' + esc(cur.version || '（不選）') + '</b>';
@@ -1012,11 +1013,21 @@
     [$('#pnDef'), $('#pnCus'), $('#pnPrefix'), $('#btnPnSave')].forEach(function (el) { el.disabled = !can || !x; });
     pnExample(x);
   }
-  function pnExample(x) {
+  // 組檔名：跟程式 aoi.py 的 join_name 一樣，預覽才會跟實際存的一樣
+  function safeName(x) { return String(x || '').replace(/[\\/:*?"<>|\r\n\t]/g, '_').trim().replace(/^\.+|\.+$/g, ''); }
+  function joinName(parts) {
+    parts = parts.map(safeName).filter(Boolean);
+    while (parts.join('_').length > 70) { var i = parts.reduce(function (m, x, k) { return x.length > parts[m].length ? k : m; }, 0); parts[i] = parts[i].slice(0, -1).replace(/[ .]+$/, ''); }
+    return parts.join('_');
+  }
+  function stampNow() {
     var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
-    var t = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function pnExample(x) {
+    var t = stampNow(), nm = ((S.cfg || {}).aoi || {}).name || '';
     var cur = S.ord.current || {}, ver = (x && cur.fid === x.f.id && cur.version) ? cur.version : '版號';
-    $('#pnEx').textContent = !x ? '先點選一個廠' : '例：' + ($('#pnCus').checked ? ($('#pnPrefix').value.trim() || '自訂開頭') + '_' + t : [x.c.name, x.f.name !== NOFAC ? x.f.name : ''].filter(Boolean).join('_') + '_' + ver + '_' + t);
+    $('#pnEx').textContent = !x ? '先點選一個廠' : '例：' + joinName($('#pnCus').checked ? [$('#pnPrefix').value.trim() || '自訂開頭'] : [x.c.name, x.f.name !== NOFAC ? x.f.name : '', ver, nm]) + '_' + t;
   }
   ['#pnDef', '#pnCus', '#pnPrefix'].forEach(function (id) { $(id).addEventListener('input', function () { S.pnDirty = true; if (id === '#pnPrefix' && $('#pnPrefix').value) $('#pnCus').checked = true; pnExample(facOf(S.ordView.fid)); }); });
   $('#btnPnSave').onclick = function () {
@@ -1049,7 +1060,11 @@
       fc.innerHTML = '<option value="">全部客戶</option>' + S.ord.customers.map(function (c) { return '<option>' + esc(c.name) + '</option>'; }).join(''); fc.value = cv;
       var cc = S.ord.customers.filter(function (c) { return c.name === fc.value; })[0];
       ff.innerHTML = '<option value="">全部廠</option>' + (cc ? cc.factories.map(function (f) { return '<option>' + esc(f.name) + '</option>'; }).join('') : ''); ff.value = fv; ff.disabled = !cc; fitSel(fc); fitSel(ff);
-      var list = j.files.filter(function (f) { var p = f.name.split('_'); return (!fc.value || p[0] === fc.value) && (!ff.value || p[1] === ff.value) && (!vq || f.name.toLowerCase().indexOf(vq) >= 0); });
+      var head = safeName(fc.value) + '_' + (ff.value && ff.value !== NOFAC ? safeName(ff.value) + '_' : '');  // 名稱裡可能有 _，不能用 _ 切開比
+      var list = j.files.filter(function (f) {
+        var o = f.order, ok = !fc.value || (o ? o[0] === fc.value && (!ff.value || o[1] === (ff.value === NOFAC ? '' : ff.value)) : f.name.indexOf(head) === 0);
+        return ok && (!vq || (f.name + (o ? o[2] : '')).toLowerCase().indexOf(vq) >= 0);
+      });
       $('#fileBody').innerHTML = list.length ? list.map(function (f) {
         return '<tr class="' + (f.recording ? 'rec' : '') + (f.name === S.viewName ? ' sel' : '') + '"><td>' + esc(f.name) + '</td><td>' + (f.recording ? '<b style="color:#a15c00">記錄中</b>' : '已存檔') + '</td><td class="r">' + fmtSize(f.size) + '</td><td>' + esc(f.mtime_text) +
           '</td><td><span class="ops"><button class="btn ' + (f.name === S.viewName ? 'pri' : 'plain') + ' small" data-view="' + esc(f.name) + '">檢視</button><button class="btn plain small" data-save="' + esc(f.name) + '">' + (native() ? '另存新檔' : '下載') + '</button></span></td></tr>';
@@ -2265,9 +2280,8 @@
   // ---------------------------------------------------------------- 設定：AOI / FTP
   function aoiPreview() {
     var el = $('#aoiPreview'); if (!el) return;
-    var p2 = function (n) { return (n < 10 ? '0' : '') + n; }, d = new Date();
-    var nm = ($('#aoiNameIn').value || '').replace(/[\\/:*?"<>|]/g, '_').trim() || 'AOI';
-    el.textContent = d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '_' + nm;
+    var o = S.ord.current || {};
+    el.textContent = [joinName(o.photo_prefix ? [o.photo_prefix] : [o.customer, o.factory, o.version, $('#aoiNameIn').value]), stampNow()].filter(Boolean).join('_');
     var c = S.last && S.last.aoi && S.last.aoi.cap;
     $('#aoiUsed').textContent = c ? fmtGB(c.used) + ' / ' + fmtGB(c.limit) + (c.ready ? '' : '（計算中）') : '-';
   }
@@ -2303,10 +2317,8 @@
     toast('已加入 ' + n + '，按「儲存設定」後生效');
   };
   function recPreview() {
-    var p2 = function (n) { return (n < 10 ? '0' : '') + n; }, d = new Date();
-    var nm = ($('#recNameIn').value || '').replace(/[\\/:*?"<>|]/g, '_').trim() || '記錄';
-    var oc = S.ord.current || {}, pre = [oc.customer, oc.factory, oc.version].filter(function (x) { return x; }).map(function (x) { return x.replace(/[\\/:*?"<>|]/g, '_') + '_'; }).join('');
-    $('#recPreview').textContent = pre + nm + '_' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '.csv';
+    var o = S.ord.current || {};
+    $('#recPreview').textContent = joinName([o.customer, o.factory, o.version, safeName($('#recNameIn').value) || '記錄']) + '_' + stampNow() + '.csv';
   }
   $('#recNameIn').addEventListener('input', recPreview);
   $('#btnFtpPw').onclick = function () {
