@@ -628,7 +628,7 @@
     api(verUrl(cur.fid, q, $('#cbSort').value, reset ? 0 : CB.items.length, 30)).then(function (j) {
       if (my !== CB.seq) return;
       CB.loading = false;
-      var add = j.items.map(function (v) { return { id: v.name, label: v.name, right: (v.created || '').slice(5, 10), sel: v.name === cur.version, note: v.note }; });
+      var add = (j.items || []).map(function (v) { return { id: v.name, label: v.name, right: (v.created || '').slice(5, 10), sel: v.name === cur.version, note: v.note }; });
       CB.items = (reset ? [] : CB.items).concat(add); CB.total = j.total; CB.more = CB.items.length < j.total;
       $('#cbFoot').textContent = (q ? j.total + ' 個符合' : '共 ' + j.total + ' 個') + (CB.more ? '，已列 ' + CB.items.length + ' 個，往下捲載入更多' : '');
       cbDraw();
@@ -972,7 +972,7 @@
       } }]);
     var fill = function () {
       api(verUrl($('#rcFac').value, '', 'new', 0, 500)).then(function (j) {
-        var vs = j.items.filter(function (v) { return v.has_recipe && !($('#rcFac').value === S.rec.fid && v.name === S.rec.ver); });
+        var vs = (j.items || []).filter(function (v) { return v.has_recipe && !($('#rcFac').value === S.rec.fid && v.name === S.rec.ver); });
         $('#rcVer').innerHTML = vs.map(function (v) { return '<option value="' + esc(v.name) + '">' + esc(v.name) + '</option>'; }).join('') || '<option value="">（這個廠沒有配方）</option>';
       });
     };
@@ -1119,6 +1119,7 @@
       $('#cfgPath').textContent = '設定檔：' + j.config_path;
       S.editTag = -1; S.editMap = -1; S.insAt = -1; renderTagSet(); renderMap(); resetTagEdit(); resetMapEdit();
       $('#saveMsg').hidden = true;
+      return true;
     }).catch(function (e) { toast(e.message, true); });
   }
   function collect() {
@@ -1148,7 +1149,7 @@
       } else { m.className = 'msg bad'; m.innerHTML = '<b>設定有錯誤，尚未儲存：</b><br>' + r.errors.map(esc).join('<br>'); m.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     }).catch(function (e) { toast(e.message, true); });
   };
-  $('#btnDiscard').onclick = function () { pwHideAll(); if (S.sub.set === 'perm' || S.sub.set === 'vendor') { loadAuth().then(function () { toast('已還原為目前的設定'); }); return; } loadSettings().then(function () { toast('已還原為目前的設定'); }); };
+  $('#btnDiscard').onclick = function () { pwHideAll(); if (S.sub.set === 'perm' || S.sub.set === 'vendor') { loadAuth().then(function (ok) { if (ok) toast('已還原為目前的設定'); }); return; } loadSettings().then(function (ok) { if (ok) toast('已還原為目前的設定'); }); };
   $$('[data-browse]').forEach(function (b) {
     b.onclick = function () {
       if (!native()) { toast('請在工業電腦上的程式視窗使用', true); return; }
@@ -2450,6 +2451,7 @@
       S.auth = j; S.authEdit = JSON.parse(JSON.stringify(j)); S.authPw = {};
       setMe(j.me);
       renderAuth();
+      return true;
     }).catch(function (e) { toast(e.message, true); });
   }
   function seg(val, max, attrs, disabled) {

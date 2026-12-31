@@ -38,10 +38,15 @@ class UI:
     def cov(s):
         for r in s.c.send("Profiler.takePreciseCoverage")["result"]:
             if r["url"].endswith("/ui/app.js"):
-                now = bytearray(len(JSRC)); got = {(f["ranges"][0]["startOffset"], f["ranges"][0]["endOffset"]): f["ranges"] for f in r["functions"]}      # 每一段程式有沒有跑到（裡層蓋過外層）
-                for k in got: FNS.add(k)
-                q = [x for k in FNS for x in got.get(k, [{"startOffset": k[0], "endOffset": k[1], "count": 0}])]      # 這次沒回報的函式＝沒跑
-                for q in sorted(q, key=lambda q: (q["startOffset"], -q["endOffset"])): now[q["startOffset"]:q["endOffset"]] = (b"\1" if q["count"] else b"\0") * (min(q["endOffset"], len(JSRC)) - q["startOffset"])
+                now = bytearray(len(JSRC)); got = {}      # 每一段程式有沒有跑到（裡層蓋過外層）；同一段程式可能有好幾份（每次重畫都重新掛按鈕），任何一份跑過就算
+                for f in r["functions"]: a = f["ranges"][0]; got.setdefault((a["startOffset"], a["endOffset"]), []).append(f["ranges"]); FNS.add((a["startOffset"], a["endOffset"]))
+                for k in sorted(FNS, key=lambda k: (k[0], -k[1])):      # 這次沒回報的函式＝沒跑
+                    seg = bytearray(k[1] - k[0])
+                    for rs in got.get(k, []):
+                        one = bytearray(len(seg))
+                        for q in sorted(rs, key=lambda q: (q["startOffset"], -q["endOffset"])): one[q["startOffset"] - k[0]:q["endOffset"] - k[0]] = (b"\1" if q["count"] else b"\0") * (q["endOffset"] - q["startOffset"])
+                        seg = bytearray(a | b for a, b in zip(seg, one))
+                    now[k[0]:k[1]] = seg
                 for i in range(len(now)) if not RNG else (): RNG.append(0)
                 RNG[:] = [a | b for a, b in zip(RNG, now)]
                 for f in r["functions"]:

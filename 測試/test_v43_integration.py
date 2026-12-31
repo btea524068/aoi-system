@@ -23,7 +23,7 @@ cfg["plc"]["poll_ms"]=200
 cfg["plcs"][0].update(ip="127.0.0.1",port=15200); cfg["plcs"][1].update(ip="127.0.0.1",port=15201)
 cfg["aoi"]["folder"]=os.path.join(d,"aoi")
 cfg["file"]["folder"]=os.path.join(d,"rec")
-cfg["backup"]["time"]="99:99"; cfg["run_mode"]="link"
+cfg["backup"]["on"]=False; cfg["run_mode"]="link"
 e.apply_config(cfg)
 e.set_connected(True)
 check(wait(lambda: e.state=="已連線"),"連上模擬的 AOI、糊箱機")
