@@ -91,6 +91,7 @@ def w_trace():
     for k, v in G_["對位"].items(): d = [i for i, (x, y) in enumerate(zip(v, a[k])) if x != y]; ck("F05 F07", "照片對位：%s（%d 步）" % (k, len(v)), v == a[k], "每一步都一樣" if v == a[k] else "第 %s 步：應為 %s，實際 %s" % (d[:1], v[d[0]] if d else "", a[k][d[0]] if d else ""))
     for x, y in zip(G_["剔除"], b["剔除"]): ck("G04 G05", "剔除：" + x[0], x == y, "一樣" if x == y else y)
     ck("G08", "捆的統計從什麼時候開始", str(reject.RejectTracker(lambda: {}, lambda: {}, lambda *a: 0).snapshot()["since"]).startswith(time.strftime("%Y-%m-%d ")), "")
+    import sheetmap; m = sheetmap.ShotMapper(lambda m: 0); m.on_result({"no": 5, "judge": "OK"}); eq("F07", "一開程式機台就是停止檢查狀態：不會當掉", m.on_plc([0] * sheetmap.WORDS, 5, True), [])
     for x, y in zip(G_["糊面學習"], b["糊面學習"]): ck("R06", "糊面學習：" + x[0], x == y, "一樣" if x == y else y)
     def sim(seed, size, road, poll, force=.0, start=0, n=3000):
         R = random.Random(seed); cl = []; t = reject.RejectTracker(lambda: {"consec_ng": 0, "rate_pct": 100}, lambda: {}, lambda *a: 0, linked=lambda: True, on_close=cl.append); on = []; cnt = start; tot = 1; truth = []; cur = [None] * start; nxt = 0; t.on_glue(size, cnt, tot, 0)
