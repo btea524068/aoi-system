@@ -83,7 +83,7 @@ def q_iv4():
         def close(s): raise OSError("x")
         def settimeout(s, t): pass
         def setblocking(s, t): pass
-    c = iv4.Iv4Client("x"); raises("Q01", "還沒連線就下指令", lambda: c.cmd("VI"), "尚未連線"); c.sock = S(b""); raises("Q01", "IV4 中途斷線", c._line, "已中斷"); c.read_pending = lambda: None; got = []; c.on_extra = got.append; c.timeout = -1; c.sock = S(b"RT,1,OK\r", b"RT,2,NG\r", b"RT,3,OK\r"); c.buf = b""; time.sleep(.01); raises("Q01", "只收到判定、等不到指令回應：逾時，判定照樣收下", lambda: c.cmd("VI"), "等不到"); ck("Q01 F05", "中間夾的判定有交出去", got and got[0].startswith("RT,1"), got); c.close(); eq("Q01", "關閉出錯不會當掉", c.sock, None); eq("Q02", "回傳不是數字", iv4._int("abc", -1), -1)
+    import socket as so_; c = iv4.Iv4Client("x"); a_, b_ = so_.socketpair(); b_.close(); c.sock = a_; raises("Q01", "沒在下指令時 IV4 斷線：馬上知道", c.read_pending, "已中斷"); a_.close(); c = iv4.Iv4Client("x"); raises("Q01", "還沒連線就下指令", lambda: c.cmd("VI"), "尚未連線"); c.sock = S(b""); raises("Q01", "IV4 中途斷線", c._line, "已中斷"); c.read_pending = lambda: None; got = []; c.on_extra = got.append; c.timeout = -1; c.sock = S(b"RT,1,OK\r", b"RT,2,NG\r", b"RT,3,OK\r"); c.buf = b""; time.sleep(.01); raises("Q01", "只收到判定、等不到指令回應：逾時，判定照樣收下", lambda: c.cmd("VI"), "等不到"); ck("Q01 F05", "中間夾的判定有交出去", got and got[0].startswith("RT,1"), got); c.close(); eq("Q01", "關閉出錯不會當掉", c.sock, None); eq("Q02", "回傳不是數字", iv4._int("abc", -1), -1)
     class F:
         """指令 → 回應；沒列的回錯誤"""
         def __init__(s, **k): s.k = k; s.log = []
