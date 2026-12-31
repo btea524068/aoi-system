@@ -90,6 +90,7 @@ def w_trace():
     a = N_(t.smap()); b = N_(t.srej())
     for k, v in G_["對位"].items(): d = [i for i, (x, y) in enumerate(zip(v, a[k])) if x != y]; ck("F05 F07", "照片對位：%s（%d 步）" % (k, len(v)), v == a[k], "每一步都一樣" if v == a[k] else "第 %s 步：應為 %s，實際 %s" % (d[:1], v[d[0]] if d else "", a[k][d[0]] if d else ""))
     for x, y in zip(G_["剔除"], b["剔除"]): ck("G04 G05", "剔除：" + x[0], x == y, "一樣" if x == y else y)
+    e = engine(conn=False); L_ = web(e); L_.login(*VENDOR); import urllib.parse as U_; h0 = U_.unquote(L_.raw("GET", "/api/reject/csv")[2]["Content-Disposition"]); e.aoi.start_batch("甲"); bn = e.aoi.batch["name"]; wait(lambda: e.rejector.batch == bn, 4); s_, d_, h1 = L_.raw("GET", "/api/reject/csv"); ck("G10", "匯出剔除紀錄：檔名帶資料夾名稱，還沒開始檢查也能匯出", "剔除紀錄_AOI.csv" in h0 and s_ == 200 and "剔除紀錄_%s.csv" % bn in U_.unquote(h1["Content-Disposition"]), (h0, h1["Content-Disposition"])); stop(e)
     ck("G08", "捆的統計從什麼時候開始", str(reject.RejectTracker(lambda: {}, lambda: {}, lambda *a: 0).snapshot()["since"]).startswith(time.strftime("%Y-%m-%d ")), "")
     import sheetmap; m = sheetmap.ShotMapper(lambda m: 0); m.on_result({"no": 5, "judge": "OK"}); eq("F07", "一開程式機台就是停止檢查狀態：不會當掉", m.on_plc([0] * sheetmap.WORDS, 5, True), [])
     for x, y in zip(G_["糊面學習"], b["糊面學習"]): ck("R06", "糊面學習：" + x[0], x == y, "一樣" if x == y else y)

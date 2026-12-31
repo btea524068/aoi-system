@@ -58,6 +58,7 @@ class RejectTracker:
         self.on_close = on_close                    # 一捆結束（存「每捆紀錄」用）
         self.lock = threading.Lock()
         self.alarm = None
+        self.batch = ""
         self._reset_locked(first=True)
 
     def _reset_locked(self, first=False):
@@ -91,6 +92,10 @@ class RejectTracker:
     def reset(self):
         with self.lock:
             self._reset_locked()
+
+    def on_batch(self, batch):
+        """AOI 換批次：捆的記錄不清（停車再啟動，同一捆要接著數）；名稱給匯出檔名用"""
+        self.batch = batch or ""
 
     def _new_batch_locked(self):
         """只換捆的記錄；路上的紙、警報、NG 率照舊，不然後面的 NG 會對到別張"""
