@@ -870,7 +870,7 @@
     <section id="pg-set-alarm" class="tab settings" hidden>
       <div class="card" data-perm="alarm.list">
         <div class="bar"><h2>異常來源</h2><span class="spacer"></span><button class="btn pri small" id="btnSrcAdd" type="button">＋新增來源</button></div>
-        <div class="scrollbox both"><table class="t"><thead><tr><th>使用</th><th>PLC・起始軟元件</th><th>讀取方式</th><th>點數</th><th class="l">說明</th><th>操作</th></tr></thead><tbody id="srcBody"></tbody></table></div>
+        <div class="scrollbox both"><table class="t"><thead><tr><th>使用</th><th>PLC・起始軟元件</th><th>讀取方式</th><th>點數</th><th class="l" style="width:44%">說明</th><th>操作</th></tr></thead><tbody id="srcBody"></tbody></table></div>
         <p class="note">「位元區塊」：從起始軟元件連續讀 N 點，哪一點 ON 就是哪個異常（例：M2000～M2255）。「異常碼（字）」：PLC 把目前的異常碼放在一個字裡，0＝沒有異常。一次整塊讀，對 PLC 掃描時間影響很小。</p>
       </div>
       <div class="card" data-perm="alarm.list">

@@ -3159,6 +3159,7 @@
       x.span += spanMin(h.since, h.until) * 60; x.cur = x.cur || !!h.cur;
     });
     order.sort().reverse(); order = order.slice(0, 7);
+    order.forEach(function (d) { Object.keys(days[d]).forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); }); });  // 班別改過名字，舊名字的班也要列、要算
     var val = function (x) {
       if (!x) return '<span class="muted">—</span>';
       if (S.shWhat === 'sheets') return fmtInt(x.sheets);
