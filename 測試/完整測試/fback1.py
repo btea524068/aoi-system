@@ -165,6 +165,8 @@ def b_test():
             def handle(self): h(self.request)
         s = socketserver.ThreadingTCPServer(("127.0.0.1", 0), H); s.daemon_threads = True; threading.Thread(target=s.serve_forever, daemon=True).start(); return s.server_address[1]
     ok, m = plcnet.test_connect(P(srv(lambda r: None))); ck("B15", "一接上就切斷＝名額滿", not ok and "還沒送資料" in m, m)
+    def rst(r): import struct as st_; r.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, st_.pack("ii", 1, 0))
+    pr_ = srv(rst); ms = [plcnet.test_connect(P(pr_), 1.0)[1] for _ in range(400)]; ck("B15", "一接上就被強制切斷 400 次，每次都說「還沒送資料」", all("還沒送資料" in x for x in ms), {x[:40]: ms.count(x) for x in set(ms)}); ab = ConnectionAbortedError(10053, "x"); ck("B15", "Windows 的切斷代碼 10053 也看得懂", "收到資料後" in plcnet._why(P(1), ab), plcnet._why(P(1), ab))
     ok, m = plcnet.test_connect(P(srv(lambda r: r.recv(99)))); ck("B15", "收到資料才切", not ok and "收到資料後" in m, m)
     ok, m = plcnet.test_connect(P(srv(lambda r: time.sleep(9))), 1.0); ck("B15", "沒回應", not ok and "沒有回應" in m, m)
     ok, m = plcnet.test_connect(P(1, proto="mc4c")); ck("B15", "串列埠打不開會講", not ok and "COM3" in m, m)

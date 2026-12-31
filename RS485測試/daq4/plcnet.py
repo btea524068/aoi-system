@@ -1100,7 +1100,7 @@ def _why(p, e):
         return str(e)
     if isinstance(e, ConnectionRefusedError) or (pr == "slmpu" and isinstance(e, ConnectionResetError)):
         return "PLC 沒有開埠 %s。查 GX Works3 有沒有加「%s」、埠號對不對、寫入後有沒有斷電重開" % (port, item)
-    if isinstance(e, ConnectionResetError) or (isinstance(e, CommError) and "關閉了連線" in str(e)):
+    if isinstance(e, ConnectionError) or (isinstance(e, CommError) and "關閉了連線" in str(e)):
         if getattr(e, "early", False):
             return "PLC 一接上就切斷（還沒送資料）。多半是埠 %s 的「%s」名額被別的程式占滿：在 GX Works3 多加一個，或另外開一個專用的埠" % (port, item)
         return "PLC 收到資料後才切斷。查①埠 %s 是不是「%s」②通訊資料代碼是不是「二進位」；也可能是名額被別的程式占滿" % (port, item)
@@ -1131,7 +1131,13 @@ def test_connect(plc, timeout=4.0):  # Windows 要 2 秒多才會說「埠沒開
     p = plc_defaults(plc)
     try:
         c, link = make_client(p, timeout)
-        link.open()
+        try:
+            link.open()
+        except ConnectionRefusedError:
+            raise
+        except ConnectionError as e:  # 還在接就被切，一樣是「一接上就切斷」
+            e.early = True
+            raise
         try:
             if type(link) is TcpLink:
                 _early_close(link)
