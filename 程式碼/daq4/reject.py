@@ -3,7 +3,7 @@
 
 捆數與張數只讀糊箱機，不寫（2026-12-19 阿量定案）：
   每捆張數、目前捆內張數、總捆數、強制排出信號（可不填）。
-  目前張數變回 0（或變小）＝這捆結束（滿捆或強制排出），之後算下一捆。
+  目前張數變回 0（或變小）＝這捆結束（滿捆或強制排出），之後算下一捆。讀取有間隔，滿捆前最後幾張沒看到的會補算（v4.4.9）。
   總捆數變回 0（或變小）＝不管誤按、換單、換班，這批存檔、另開新批（只換捆的記錄）。
 AOI 判完的紙先排進「路上」的佇列；糊箱機計數每 +1 就從佇列前面拿一張 → 知道它是第幾捆的第幾張。
 路上幾張紙 ＝ AOI 到計數光電距離 ÷（紙幅＋紙間隙），畫面顯示用；佇列自然就是路上的紙。
@@ -71,7 +71,9 @@ class RejectTracker:
         self.bad = deque(maxlen=100)      # 最近有問題的紙
         self.pipe = deque()       # 路上的紙：(seq, ng, pos文字)
         self.g_in = self.g_total = self.g_size = None
-        self.eject_seen = False
+        self.eject_seen = self.eject_on = False
+        self.polls, self.close_poll = 0, 0
+        self.steps = deque(maxlen=30)     # 最近每讀一次多了幾張
         self.batch_since = time.strftime("%Y-%m-%d %H:%M:%S")
         self.marks = []           # 「總捆數歸零，另開新批」的分隔線
         if not first:
@@ -97,10 +99,12 @@ class RejectTracker:
         self.batch = batch or ""
 
     def _new_batch_locked(self):
-        hist = list(self.history)
-        self._reset_locked()
-        self.history.extend(hist[:50])
-        self.marks.append(time.strftime("%H:%M:%S"))
+        """只換捆的記錄；路上的紙、警報、NG 率照舊，不然後面的 NG 會對到別張"""
+        self.bundle = {"no": 1, "count": 0, "ng": 0, "ng_at": [], "first": None, "last": None, "size": self.g_size}
+        self.history = deque(list(self.history)[:50], maxlen=300)
+        self.stats = {"bundles": 0, "rejected": 0, "alarms": 0, "ejected": 0}
+        self.batch_since = time.strftime("%Y-%m-%d %H:%M:%S")
+        self.marks = [time.strftime("%H:%M:%S")]
 
     # ---- 糊箱機
     def on_glue(self, size, in_count, total, eject):
@@ -109,19 +113,39 @@ class RejectTracker:
             return
         closed, newbatch = [], None
         with self.lock:
-            if eject:
+            self.polls += 1
+            # 強制排出信號只看 OFF→ON；剛換完捆才看到的是上一捆的，不能算到下一捆
+            if eject and not self.eject_on and self.polls - self.close_poll > 1:
                 self.eject_seen = True
+            self.eject_on = bool(eject)
             if size:
                 self.bundle["size"] = int(size)
                 self.g_size = int(size)
             if in_count is not None:
-                if self.g_in is not None and in_count < self.g_in and self.bundle["count"]:
-                    end = "強制排出" if (self.eject_seen or (self.g_size and self.g_in < self.g_size)) else "滿捆"
-                    closed.append(self._close_locked(end))
+                in_count = int(in_count)
+                zero = total is not None and self.g_total is not None and total < self.g_total      # 總捆數歸零，下面處理
+                if self.g_in is None:
+                    self.bundle["count"] = in_count      # 開程式時這捆已經數到第幾張
+                elif zero:
+                    pass
+                elif in_count < self.g_in or (total or 0) - (self.g_total or total or 0) >= 2:
+                    # 兩次讀取中間換捆了：歸零前最後幾張沒看到，滿捆的要補算，不然後面每一捆都會差掉
+                    left = max(0, (self.g_size or 0) - self.g_in)
+                    fast = max(self.steps or [0]) * 2 + 2      # 讀一次的時間最多可能過幾張
+                    full = bool(self.g_size) and not self.eject_seen and left + in_count <= fast
+                    skip = max(0, (total or 0) - (self.g_total or total or 0) - 1)      # 中間整捆都沒看到
+                    if full or skip:
+                        self._consume_locked(left)
+                    if self.bundle["count"]:
+                        closed.append(self._close_locked("滿捆" if full or skip or not (self.eject_seen or self.g_size) else "強制排出"))
+                    for _ in range(min(skip, 100) if self.g_size else 0):
+                        self._consume_locked(self.g_size)
+                        closed.append(self._close_locked("滿捆"))
                     self.eject_seen = False
-                    # 新的一捆：先把這次已經數到的紙算進去
-                    self._consume_locked(in_count)
-                elif self.g_in is not None and in_count > self.g_in:
+                    self.close_poll = self.polls
+                    self._consume_locked(in_count)       # 新的一捆已經數到的紙
+                elif in_count > self.g_in:
+                    self.steps.append(in_count - self.g_in)
                     self._consume_locked(in_count - self.g_in)
                 self.g_in = in_count
             if total is not None:
@@ -130,6 +154,7 @@ class RejectTracker:
                         closed.append(self._close_locked("換批前"))
                     old = (self.stats["bundles"], self.g_total)
                     self._new_batch_locked()
+                    self._consume_locked(in_count or 0)
                     newbatch = old
                 self.g_total = total
                 if total:

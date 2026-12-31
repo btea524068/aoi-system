@@ -83,7 +83,27 @@ def w_three():
         q = sheetmap.ShotMapper(lambda m: 0); L_ = []; q._lost = lambda n_, t: L_.append(n_); q.k = 1000; q.shots.append(s_); q.sure = True; [q.long.append(bh) for _ in range(q.long.maxlen)]; q.prev = None; q._estimate_k(501, (1000 - bh + 500) % sheetmap.MOD, 500); eq("F07", "一直落後 %d 張照片、一張紙拍 %d 張：修正 %d 張（整張整張修，留一張）" % (bh, s_, wn), sum(L_), wn)
     sh = core.default_config()["shift"]; sh["list"][0]["end"] = "25:00"; ck("H04", "下班時間打錯會擋", any("第 1 班時間" in x for x in shifts.check_cfg(sh, {})), shifts.check_cfg(sh, {}))
 
+def w_trace():
+    """固定劇本，每一步跟標準答案比（標準答案逐項看過才存）；糊箱機另外用隨機模擬對真正的答案"""
+    import importlib.util, random
+    sp = importlib.util.spec_from_file_location("play", os.path.join(HERE, "劇本.py")); t = importlib.util.module_from_spec(sp); sp.loader.exec_module(t); G_ = json.load(open(os.path.join(HERE, "標準答案.json"), encoding="utf-8")); N_ = lambda x: json.loads(json.dumps(x, ensure_ascii=False))
+    a = N_(t.smap()); b = N_(t.srej())
+    for k, v in G_["對位"].items(): d = [i for i, (x, y) in enumerate(zip(v, a[k])) if x != y]; ck("F05 F07", "照片對位：%s（%d 步）" % (k, len(v)), v == a[k], "每一步都一樣" if v == a[k] else "第 %s 步：應為 %s，實際 %s" % (d[:1], v[d[0]] if d else "", a[k][d[0]] if d else ""))
+    for x, y in zip(G_["剔除"], b["剔除"]): ck("G04 G05", "剔除：" + x[0], x == y, "一樣" if x == y else y)
+    for x, y in zip(G_["糊面學習"], b["糊面學習"]): ck("R06", "糊面學習：" + x[0], x == y, "一樣" if x == y else y)
+    def sim(seed, size, road, poll, force=.0, start=0, n=3000):
+        R = random.Random(seed); cl = []; t = reject.RejectTracker(lambda: {"consec_ng": 0, "rate_pct": 100}, lambda: {}, lambda *a: 0, linked=lambda: True, on_close=cl.append); on = []; cnt = start; tot = 1; truth = []; cur = [None] * start; nxt = 0; t.on_glue(size, cnt, tot, 0)
+        for step in range(n):
+            ng = R.random() < .06; t.on_sheet(step + 1, ng); on.append((step + 1, ng))
+            if len(on) > road:
+                cur.append(on.pop(0)); cnt += 1
+                if cnt >= size: truth.append((tot, "滿捆", len(cur), [(i + 1, q[0]) for i, q in enumerate(cur) if q and q[1]])); cur = []; cnt = 0; tot += 1
+            if step >= nxt: t.on_glue(size, cnt, tot, 0); nxt = step + R.randint(1, poll)
+        got = [(r["no"], r["end"], r["count"], [(z["at"], z["seq"]) for z in r["ng_at"]]) for r in cl]; return len(got), sum(x != y for x, y in zip(got, truth)), len(truth) - len(got)
+    for size, road, poll, start in ((20, 6, 1, 0), (20, 6, 4, 0), (50, 6, 8, 0), (10, 9, 4, 0), (20, 6, 4, 7), (25, 0, 5, 24)):
+        r = [sim(s, size, road, poll, start=start) for s in range(5)]; ck("G04 G05", "模擬 1.5 萬張：每捆 %d 張、路上 %d 張、每次讀隔 1～%d 張、從第 %d 張開始：捆號、張數、NG 第幾張全對" % (size, road, poll, start), all(x[0] > 50 and not x[1] and x[2] <= 1 for x in r), r)
+
 ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
-for f in (w_aoi, w_auth, w_core, w_files, w_misc, w_two, w_three):
+for f in (w_aoi, w_auth, w_core, w_files, w_misc, w_two, w_three, w_trace):
     if not ONLY or f.__name__ in ONLY: section(f)
 sys.stdout.flush(); os._exit(done())
