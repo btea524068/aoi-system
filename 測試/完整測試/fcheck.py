@@ -7,6 +7,7 @@ OUT = sys.argv[1]; D = os.environ.get("DAQ4") or os.path.abspath(os.path.join(HE
 ev = collections.defaultdict(list)
 for f in sorted(glob.glob(OUT + "/證據_*.jsonl")):
     for l in open(f, encoding="utf-8"):
+        if "\0" in l: print("  證據檔被截斷", f); bad += 1; continue
         d = json.loads(l); d["src"] = os.path.basename(f)[3:-6]; ev[d["id"]].append(d)
 no = [i for i in ITEMS if not ev[i]]; ng = [i for i in ITEMS if any(not d["ok"] for d in ev[i])]; tot = sum(map(len, ev.values()))
 print("① 清單 %d 項：有證據 %d 項、證據 %d 筆、不過 %d 筆" % (len(ITEMS), len(ITEMS) - len(no), tot, sum(not d["ok"] for v in ev.values() for d in v)))
