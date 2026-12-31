@@ -67,7 +67,7 @@ def hm(s):
 
 def _num_ok(v):
     try:
-        return 0 <= float(v) <= 1e6 and not isinstance(v, bool)
+        return 0 <= float(v) <= 1e12 and not isinstance(v, bool)
     except (TypeError, ValueError):
         return False
 

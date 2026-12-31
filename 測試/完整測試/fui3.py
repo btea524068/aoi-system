@@ -14,7 +14,7 @@ def u_more(br, u0):
         try: exec(compile(x, "fui3_段.py：" + x.split("\n")[0], "exec"), ns)
         except Exception as e:
             ck("T01", "這一段跑得完：" + x.split("\n")[0], False, "%s ｜%s" % (str(e)[:260], [f.line or f.lineno for f in traceback.extract_tb(e.__traceback__) if "fui3" in f.filename][:1]))
-        try: ns["fk"].clear(); ns["close"]()
+        try: ns["fk"].clear(); ns["close"](); ns["u"].cov()
         except Exception as e: print("收尾", e)
         print("  %-20s %.0fs 不過 %d" % (x.split("\n")[0][:20], time.time() - t, len(flib.BAD) - n), flush=True)
 EXTRA_UI = (u_more,)

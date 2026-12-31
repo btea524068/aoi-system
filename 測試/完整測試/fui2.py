@@ -13,7 +13,7 @@ def u_err(br, u0):
         def hook(r):
             path = r.request.url.split(str(E.port), 1)[-1].split("?")[0]
             if not st["on"] or path in ("/api/state", "/api/me") or not path.startswith("/api/"): return r.continue_()
-            st["n"].append(r.request.method + " " + path)
+            if not (path == "/api/iv4/cmd" and '"scan"' in (r.request.post_data or "") and st.get("btn") not in ("#btnCamScan", "#btnCamReload", "#btnToolsRead")): st["n"].append(r.request.method + " " + path)      # 相機頁背景自動重讀工具不算
             if mode == "abort": return r.abort()
             r.fulfill(status=500 if mode == "error" and r.request.method == "GET" else 200, content_type="application/json", body=('{"error":"測試用錯誤"}' if r.request.method == "GET" else '{"ok":false,"error":"測試用錯誤","errors":["測試用錯誤"]}') if mode == "error" else "{}")
         p.route("**/*", hook); pages = p.evaluate("[...document.querySelectorAll('#tabs a')].flatMap(a=>{const s=[...document.querySelectorAll('#sub-'+a.dataset.tab+' .pills a')];return s.length?s.map(x=>[a.dataset.tab,x.dataset.sub]):[[a.dataset.tab,null]]})"); n0 = len(ERR); fake = {}; silent = {}; tot = pressed = 0; miss = []
@@ -24,7 +24,7 @@ def u_err(br, u0):
             names = p.evaluate(BTN); st["on"] = True
             for i, nm in enumerate(names):
                 if nm in ("#btnQuit",): continue
-                p.evaluate("()=>{const t=document.getElementById('toast');t.textContent='';t.hidden=true;window.__t=[];if(window.__o)window.__o.disconnect();window.__o=new MutationObserver(()=>window.__t.push(t.textContent));window.__o.observe(t,{childList:true})}"); st["n"].clear(); tot += 1
+                p.evaluate("()=>{const t=document.getElementById('toast');t.textContent='';t.hidden=true;window.__t=[];if(window.__o)window.__o.disconnect();window.__o=new MutationObserver(()=>window.__t.push(t.textContent));window.__o.observe(t,{childList:true})}"); st["n"].clear(); st["btn"] = nm; tot += 1
                 click = lambda: p.evaluate(BTN) and p.evaluate("k=>{const e=[...document.querySelectorAll('[data-t2]')].find(x=>x.dataset.t2===k);if(!e||!e.offsetParent||e.disabled)return false;e.click();return true}", nm)
                 if not click():      # 上一顆把畫面帶走了：回到這一頁再按
                     st["on"] = False; u.reload(); u.go(tab, sub, 700); st["on"] = True

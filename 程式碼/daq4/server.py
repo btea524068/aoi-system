@@ -99,11 +99,7 @@ def make_handler(app):
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             for k, v in (headers or {}).items():
-                if isinstance(v, list):
-                    for vv in v:
-                        self.send_header(k, vv)
-                else:
-                    self.send_header(k, v)
+                self.send_header(k, v)
             self.end_headers()
             if self.command != "HEAD":
                 self.wfile.write(body)
@@ -261,8 +257,6 @@ def make_handler(app):
             if not self._need(role, "ops"):
                 return
             if path == "/api/malarm":
-                if role == "none":
-                    return self._deny(role)
                 if not self._need_level("alarm.page", auth_mod.VIEW):
                     return
                 out = e.malarm.snapshot()
@@ -366,12 +360,8 @@ def make_handler(app):
                                         "lan_urls": ["http://%s:%s" % (ip, app.port) for ip in lan_addresses()],
                                         "running_port": app.port, "ftp_has_password": has_pw})
             if path == "/api/orders":
-                if role == "none":
-                    return self._deny(role)
                 return self._send(200, e.orders.snapshot())
             if path == "/api/orders/versions":
-                if role == "none":
-                    return self._deny(role)
                 g = lambda k, dv="": q.get(k, [dv])[0]
                 try:
                     return self._send(200, e.orders.versions(g("fid"), g("q"), g("sort", "new"), int(g("offset", 0)),
@@ -547,8 +537,6 @@ def make_handler(app):
                     if app.auth.level(self._sess(), "order.cust") < auth_mod.EDIT and not self._btn("order"):
                         return
                 elif op == "get":
-                    if role == "none":
-                        return self._deny(role)
                     if not self._need_level("order.recipe", auth_mod.VIEW):
                         return
                 else:

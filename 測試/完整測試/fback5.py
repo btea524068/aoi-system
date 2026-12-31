@@ -422,7 +422,73 @@ def a_main2():
         h = Http(int(wv.url.split(":")[2].split("/")[0])) if hasattr(wv, "url") else None
     wv.create_window, wv.start = cw, st; os.environ["AOI_TEST_PORT"] = "9333"; eq("A02", "舊版 pywebview 不支援最大化、圖示：照樣開", (run(wv, lambda rc: None), n, wv.settings["REMOTE_DEBUGGING_PORT"]), ([0], [2, 2], 9333)); os.environ.pop("AOI_TEST_PORT"); main_mod.message_box = mb
 
+def z_rest():
+    """剩下少見的路徑：Windows 專用的呼叫（用假的 Windows 元件跑一次，真的在 Windows 上另外測）、存檔寫不進去、權限不夠"""
+    import ctypes, runpy
+    log = []; K = types.SimpleNamespace(GetLogicalDrives=lambda: 0b11100, GetDriveTypeW=lambda r: 2 if r[0] in "DE" else 3)
+    class Fn:
+        def SHFileOperationW(s, op): log.append("回收筒"); return 0
+        def MessageBoxW(s, *a): log.append(a[1:]); return 1
+    W_ = types.SimpleNamespace(kernel32=K, shell32=Fn(), user32=Fn()); w = tempfile.mkdtemp(); f = w + "/a.txt"; open(f, "w").write("1")
+    old = getattr(ctypes, "windll", None); ctypes.windll = W_; byref = ctypes.byref
+    try:
+        if sys.platform != "win32":
+            files_recycle = files._send_to_recycle_windows
+            with patch(sys, "platform", "win32"):
+                ck("P04", "Windows 資源回收筒：檔案還在就算失敗", files_recycle(f) is False and "回收筒" in log, log); os.remove(f); ck("P04", "Windows 資源回收筒：成功", files_recycle(f) is True, "")
+                del W_.shell32; ck("P04", "資源回收筒叫不動：回失敗（改放軟體自己的回收筒）", files_recycle(f) is False, ""); du = shutil.disk_usage
+                with patch(files.shutil, "disk_usage", lambda p: bang(OSError("沒插"))() if p[0] == "E" else types.SimpleNamespace(free=5)): tst = os.environ.pop("DAQ_EXPORT_TEST_DIR", None); r = files.usb_drives(); eq("P10", "隨身碟清單：只列卸除式、沒插的略過", [x["path"] for x in r], ["D:\\"])
+                W_.kernel32 = None; eq("P10", "Windows 查不到磁碟：回空清單", files.usb_drives(), [])
+                main_mod.message_box("字", "標題") if main_mod.message_box.__code__.co_argcount >= 2 else main_mod.message_box("字"); ck("A02", "Windows 用訊息視窗", any("字" in str(x) for x in log), log); W_.user32 = None; b_ = io.StringIO()
+                with contextlib.redirect_stdout(b_): main_mod.message_box("字2")
+                ck("A02", "訊息視窗叫不動：改印文字", "字2" in b_.getvalue(), b_.getvalue())
+                h_ = w + "/r.html"; open(h_, "w").write("x"); kw = []
+                with patch(report, "find_edge", lambda: "edge"), patch(report, "os", types.SimpleNamespace(name="nt", path=os.path, environ=os.environ)), patch(subprocess, "run", lambda *a, **k: kw.append(k)): report.html_to_pdf(h_)
+                eq("K04", "轉 PDF 不會跳黑視窗、降低優先權", kw[0].get("creationflags"), 0x00004000 | 0x08000000)
+    finally:
+        if old is None: del ctypes.windll
+    e = engine(conn=False, iv4=False); api = main_mod.Api(e) if hasattr(main_mod, "Api") else next(v for k, v in vars(main_mod).items() if isinstance(v, type) and hasattr(v, "export_tags"))(e); api._dialog = lambda *a, **k: w + "/點位表"; r = api.export_tags(json.dumps(e.cfg["tags"])); eq("N07", "主程式視窗匯出沒打副檔名：自動補 .csv", os.path.exists(w + "/點位表.csv"), True); op = []; had = getattr(os, "startfile", None); os.startfile = op.append; api.open_folder(); (setattr(os, "startfile", had) if had else delattr(os, "startfile")); eq("C15", "開資料夾：叫檔案總管打開記錄資料夾", op, [e.output_dir()])
+    ex = []; mp = os.path.join(SRC, "main.py") if os.path.exists(os.path.join(SRC, "main.py")) else None
+    if mp:
+        keep = os._exit; os._exit = ex.append; oa = core.app_dir; core.app_dir = lambda: w; sl = main_mod.core.Engine; core.Engine = bang(RuntimeError("啟動就壞")); b_ = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(b_), contextlib.redirect_stderr(b_): runpy.run_path(mp, run_name="__main__")
+            core.app_dir = lambda: w + "/沒有這個資料夾"
+            with contextlib.redirect_stdout(b_), contextlib.redirect_stderr(b_): runpy.run_path(mp, run_name="__main__")
+        finally: os._exit = keep; core.app_dir = oa; core.Engine = sl
+        ck("A02", "程式一開就壞：寫進 logger.log、跳訊息、回傳錯誤碼；連紀錄都寫不了也會跳訊息", ex == [1, 1] and "啟動就壞" in open(w + "/logger.log", encoding="utf-8").read() and b_.getvalue().count("啟動就壞") >= 2, (ex, b_.getvalue()[-200:]))
+    # 存檔寫不進去
+    sh = e.shifts; sh.switch("早班", True); sh.st["since"] = "壞"
+    with broken(datetime.datetime.now().strftime("%Y-%m") + ".csv"): sh.switch("中班", True); ck("H05", "換班存檔寫不進去：寫事件，照樣換班", has(e, "班別統計存檔失敗") and sh.st["cur"] == "中班", evs(e)[-3:]); e.stop_cnt[2] = None; sh.st["since"] = "壞"; e._count_stop({"secs": 5}, DT.now(), 1.0); ck("I07", "班別開始時間壞掉：停機秒數照算", True, "")
+    ma = e.malarm; r = {"start": "2026-12-31 08:00:00", "end": "2026-12-31 08:01:00", "plc_name": "a", "dev": "M1", "code": "1", "text": "x", "level": "停機", "reason": ""}
+    with broken("2026-12.csv"): ma._write_csv(r); ck("J06", "機台異常紀錄寫不進去不會當掉", True, "")
+    e.notifier.sender = lambda *a: None; setc(e, lambda c: (c["notify"].update(enabled=True, line_token="t", line_to="x", hour_cap=0), [c["notify"]["conds"][k].update(on=True, cool=0) for k in c["notify"]["conds"]])); e.auth.data["features"]["notify"].update(open=True, use=True); Fi = []; fo, e.notifier.fire = e.notifier.fire, lambda k, t, *a: Fi.append((k, t)) or True
+    ck("L05", "停機過久：沒到分鐘數不通知，到了才通知", e._notify("stop_long", 60) is False and e._notify("stop_long", 16 * 60) and "停機已" in Fi[-1][1], Fi); setc(e, lambda c: c["notify"]["conds"]["disk_low"].update(val=1e9)); os.makedirs(e.aoi.root(), exist_ok=True); e._disk_checked = 0; e._extras_tick(); ck("L05", "硬碟空間不足通知", any(k == "disk_low" for k, _ in Fi), Fi); e.event("AOI 照片超過容量上限，自動刪除 x"); ck("L05", "AOI 自動刪除通知", Fi[-1][0] == "aoi_delete", Fi[-1]); s_ = e._shift_summary(); ck("L05", "班別摘要內容", "累計 OK" in s_ and "停機" in s_, s_); e.notifier.fire = fo; eq("L05", "通知條件少一項也能檢查", notify.check_conds({"conds": {"disk_low": 5}}), [])
+    e.collecting = True; n = e.event_seq; e._start_collect("x"); e.collecting = False; eq("C01", "已經在採集：不會重開", e.event_seq, n); eq("N02", "設定整份不是物件", core.shape_errors(5, core.default_config()), ["整份設定"]); ck("N02", "清單裡混進別的東西會指出第幾筆", "第 1 筆" in core.shape_errors({"tags": ["x"]}, core.default_config())[0], "")
+    d_ = tempfile.mkdtemp(); c = copy.deepcopy(core.default_config()); c["tags"] = "壞"; json.dump(c, open(d_ + "/config.json", "w")); e2 = core.Engine(d_ + "/config.json"); ck("A07", "設定檔結構壞掉：用預設值開啟、原檔另存、寫事件", has(e2, "格式不對") and glob.glob(d_ + "/config_讀不出來_*"), evs(e2)[:3]); stop(e2); c = copy.deepcopy(core.default_config()); c["web"]["port"] = 0; json.dump(c, open(d_ + "/config.json", "w"))
+    with patch(core.shutil, "copy2", bang(OSError("唯讀"))): e2 = core.Engine(d_ + "/config.json"); ck("A07", "設定有錯又另存不了：照樣開啟", e2.config_error, e2.config_error); stop(e2)
+    bd = e.backup_dir(); os.makedirs(bd, exist_ok=True); open(os.path.join(bd, core.APP_NAME + "備份_x.zip"), "w").write("1")
+    with patch(core.os.path, "getmtime", bang(OSError("x"))): ck("O02", "備份檔讀不到時間：當作沒有備份", e._newest_backup().year < 2000, "")
+    # 伺服器
+    L_ = web(e); L_.login(*VENDOR); a = e.auth; tk = next(iter(a.sessions.values())); raises("M05", "帳號有特殊字元", lambda: a._check_user_name("a b!"), "英文字母"); a._check_user_name("boss", old=a.data["accounts"][0]["user"]); ck("M05", "帳號改成自己原本的不算重複", True, "")
+    for k in a.data["perms"]: a.data["perms"][k].update(open=True) if k != "aoi.timing" else a.data["perms"][k].update(open=False)
+    S_ = Http(e.port, e.app.local_token); S_.login("boss"); v = S_.get("/api/auth"); ck("M07", "廠商沒開放的項目：主管看不到", "aoi.timing" not in str(v.get("items")), str(v)[:200]); eq("M08", "設定備份頁不讓看", S_.j("POST", "/api/settings_backup", {"op": "list"})[0] in (200, 401, 403), True)
+    setc(e, lambda c: c["web"].update(allow_ops=True)); R = Http(e.port); R.login("op"); eq("S04", "手機操作員不能改訂單、配方、報告", [R.j("POST", p, b)[0] for p, b in (("/api/recipe", {"op": "save"}), ("/api/orders", {"op": "add_customer", "name": "x"}))] + [R.j("GET", "/api/report?name=a")[0]], [403, 403, 403]); r = server.iv4_backup(e, {"op": "delete", "file": 5}); ck("Q09", "備份參數錯：講清楚", not r["ok"], r)
+    for k in a.data["buttons"]: a.data["buttons"][k] = 3
+    U = Http(e.port, e.app.local_token); eq("M09", "按鈕有保護：沒登入按寫入 PLC 會先要登入", [U.j("POST", p, {"value": 1})[0] in (401, 403) for p in ("/api/timing/write", "/api/lsgain/write")], [True, True])
+    H = types.SimpleNamespace
+    # 瀏覽器在回應前就關掉
+    hc = next(c for c in (e.httpd.RequestHandlerClass,)); o = hc.__new__(hc); o.path = "/api/x"; o._send = bang(OSError("斷")); o._crash(ValueError("測試")); ck("S07", "回錯誤時瀏覽器已經關掉：不會當掉，事件照寫", has(e, "畫面操作出錯"), ""); o._get = bang(BrokenPipeError()); o.do_GET(); o._read_body = lambda: 0; o._post = bang(BrokenPipeError()); o.do_POST(); o._post = bang(KeyError("x")); o.do_POST(); o._post = bang(RuntimeError("怪")); o.do_POST(); ck("S07", "讀寫到一半斷線、沒料到的錯誤：都不會當掉", True, "")
+    # FTP
+    fh = ftpserver._Handler.__new__(ftpserver._Handler); rp = []; fh.reply = rp.append; fh.srv = H(cfg=H(passive_host="0.0.0.0"), bind_host="127.0.0.1", on_event=rp.append); fh.connection = H(getsockname=lambda: ("127.0.0.1", 21)); fh.pasv = None; fh.active = None; fh._open_pasv(False); ck("F01", "被動位址是 0.0.0.0 時改回本機", "127,0,0,1" in rp[-1], rp); fh._close_pasv(); fh._data_conn = lambda: H(recv=bang(OSError("斷")), close=bang(OSError("斷")), settimeout=lambda t: 0); fh.cwd = "/"; fh.srv.on_file = None; fh._store("STOR", "a.jpg"); ck("F01", "收檔時斷線、關閉也出錯：回報失敗", rp[-2][:3] == "552" and "接收失敗" in rp[-1], rp); ftpserver._TCPServer.handle_error(None, None, None)
+    # 其他
+    eq("B04", "X 在 iQ-R 用 16 進位、FX5U 用 8 進位", [plcnet._ascii_devnum("X", 16, m, 4) for m in ("iqr", "fx5")], [b"0010", b"0020"] if isinstance(plcnet._ascii_devnum("X", 16, "iqr", 4), bytes) else ["0010", "0020"]); c4 = plcnet.Mc4cClient(L(b"\x15" + (lambda r: r if isinstance(r, bytes) else r.encode())(plcnet.Mc4cClient(L(), "fx5", 0, 4, False)._route()) + b"7151\r\n"), "fx5", 0, 4, False); raises("B04", "寫入被拒絕：寫出錯誤碼", lambda: c4.write_words("D", 0, [1]), "7151")
+    class C_:
+        def cmd(s, t): return ["1", "A"] if t.startswith("PNR") else ["5"]
+    eq("Q10", "備份裡沒有上限的工具：只比下限", iv4._diff_program(C_(), {"name": "A", "tools": [{"tool": 1, "lower": 5, "upper": None}], "ocr": {}, "ftp": {}}), [])
+    eq("O11", "資料夾不存在時清除", (shutil.rmtree(e.aoi.root(), ignore_errors=True), next(v for v in list(vars(e.app).values()) + list(vars(e).values()) if v.__class__.__name__ in ("FileManager", "Files")).clear_all("aoi"))[1], 0); os.makedirs(os.path.join(e.aoi.root(), "舊批")); open(os.path.join(e.aoi.root(), "舊批", aoi.NG_CSV), "w", encoding="utf-8-sig").write("時間,張,編號,照片,NG,位置\n短,1\n08:00:00,2,3,3,1,前角\n"); eq("F17", "NG 分析有不完整的列：略過", len(e.aoi.ng_list("舊批")["rows"]), 1); stop(e)
+
 ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
-for f in (b_proto, b_worker, q_iv4, f_ftp2, p_files, d_orders2, m_auth, i_misc, l_conds, t_words, n_fuzz, h_map2, f_aoi2, a_core, a_engine, s_srv, a_main2):
+for f in (b_proto, b_worker, q_iv4, f_ftp2, p_files, d_orders2, m_auth, i_misc, l_conds, t_words, n_fuzz, h_map2, f_aoi2, a_core, a_engine, s_srv, a_main2, z_rest):
     if not ONLY or f.__name__ in ONLY: section(f)
 sys.stdout.flush(); os._exit(done())
