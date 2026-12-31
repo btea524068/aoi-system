@@ -1,0 +1,66 @@
+  OK slmp 讀字
+  OK slmp 寫字
+  OK slmp 讀位元
+  OK slmp 寫位元
+  OK slmp X17 八進位
+  OK mc1e 讀字
+  OK mc1e 寫字
+  OK mc1e 讀位元
+  OK mc1e 寫位元
+  OK mc1e X17 八進位
+  OK MODBUS/TCP 讀
+  OK MODBUS/TCP 寫線圈
+  OK mc4c 格式4 和校驗有 讀字
+  OK mc4c 格式4 和校驗有 寫字
+  OK mc4c 格式4 和校驗有 讀位元
+  OK mc4c 格式4 和校驗有 寫位元
+  OK mc4c 格式1 和校驗有 讀字
+  OK mc4c 格式1 和校驗有 寫字
+  OK mc4c 格式1 和校驗有 讀位元
+  OK mc4c 格式1 和校驗有 寫位元
+  OK mc4c 格式5 和校驗有 讀字
+  OK mc4c 格式5 和校驗有 寫字
+  OK mc4c 格式5 和校驗有 讀位元
+  OK mc4c 格式5 和校驗有 寫位元
+  OK mc4c 格式5 和校驗有 資料含 DLE
+  OK mc4c 格式5 和校驗有 寫含 DLE ETX
+  OK mc4c 格式5 和校驗無 讀字
+  OK mc4c 格式5 和校驗無 寫字
+  OK mc4c 格式5 和校驗無 讀位元
+  OK mc4c 格式5 和校驗無 寫位元
+  OK mc4c 格式5 和校驗無 資料含 DLE
+  OK mc4c 格式5 和校驗無 寫含 DLE ETX
+  OK mc1c 格式4 和校驗有 讀字
+  OK mc1c 格式4 和校驗有 寫字
+  OK mc1c 格式4 和校驗有 讀位元
+  OK mc1c 格式4 和校驗有 寫位元
+  OK mc1c 格式1 和校驗無 讀字
+  OK mc1c 格式1 和校驗無 寫字
+  OK mc1c 格式1 和校驗無 讀位元
+  OK mc1c 格式1 和校驗無 寫位元
+  OK mbrtu 格式0 和校驗無 讀
+  OK mbrtu 格式0 和校驗無 寫
+  OK 格式5 有 FFFFH 回應碼 站號 16（0x10）讀 8 字
+  OK 格式5 有 FFFFH 回應碼 寫 16 個 0x10
+  OK 格式5 有 FFFFH 回應碼 寫 40 個位元
+  OK 格式5 沒有 FFFFH 回應碼 站號 16（0x10）讀 8 字
+  OK 格式5 沒有 FFFFH 回應碼 寫 16 個 0x10
+  OK 格式5 沒有 FFFFH 回應碼 寫 40 個位元
+  OK 格式5 和校驗錯 → 報錯：MC 4C 格式 5 和校驗錯誤
+  OK 格式5 請求封包跟手冊範例一樣（PDF 第23頁，和校驗 F7）
+  OK 格式5 位元讀取 M100～M107 回應 00 01 00 11（手冊 PDF 第52頁）
+  OK 格式5 回應資料含 10H（附加代碼，手冊 PDF 第21頁例 001010H）
+  OK 格式5 異常回應 FFFFH＋出錯代碼 7143H 會報錯：PLC 回應錯誤碼 7143
+  OK FX5U X18 不合
+  OK iQ-R X1F 十六進位可以
+  OK 位元格子填字不合
+  OK 字格子填位元不合
+  OK 寫入格子不能用 X
+  OK MODBUS 不能用 D150
+  OK MODBUS 40151 → 150
+  OK 3xxxx 只讀不能寫
+  OK FX5U 沒有 ZR
+  OK iQ-R ZR 可以
+  OK 找不到 PLC
+  OK 批次讀取分組 {'aoi': [('D', 100, 3), ('D', 900, 1), ('M', 5, 1)], 'glue': [('D', 400, 1)]}
+全部通過：65 項

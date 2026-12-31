@@ -1,0 +1,11 @@
+w_aoi          0.0s
+w_auth         0.5s
+w_core         10.1s
+w_files        0.3s
+w_misc         0.0s
+w_two          14.2s
+w_three        0.0s
+w_name         0.7s
+w_miss         0.1s
+w_trace        1.9s
+證據 167 筆，不過 0 筆

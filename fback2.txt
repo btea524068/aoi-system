@@ -1,0 +1,14 @@
+f_ftp          1.3s
+f_flow         14.6s
+f_plc_real     5.1s
+f_aoi          0.1s
+f_cap          0.0s
+f_rowlog       0.0s
+g_reject       0.0s
+g_wire         4.5s
+h_shift        0.0s
+i_down         8.6s
+j_alarm        2.8s
+k_report       4.7s
+l_notify       14.0s
+證據 235 筆，不過 0 筆

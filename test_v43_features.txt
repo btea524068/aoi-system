@@ -1,0 +1,27 @@
+  OK 09:00 應該是早班
+  OK 跨午夜的中班、夜班
+  OK 選錯班跳提示、不換
+  OK 仍用這一班
+  OK 本班、當日都計數
+  OK OEE 稼動率、良率 {'avail': 90.9, 'perf': 0.6, 'quality': 95.0, 'oee': 0.5, 'run_min': 50.0}
+  OK 16:05 還是早班 → 提醒一次
+  OK 不重複提醒
+  OK 換班從那一刻切開，上一班存歷史
+  OK 班別統計 CSV
+  OK 00:00 當日總計歸零
+  OK 異常來源、復歸編譯 []
+  OK 位元區塊＋異常碼都抓到
+  OK 停機等級的異常帶出停機原因
+  OK 沒在清單的記未定義；糊箱機沒讀到就不動它
+  OK 解除後移到歷史
+  OK 異常清單 CSV 匯出再匯入
+  OK Excel 匯入 [{'plc': 'aoi', 'key': 'M1002', 'code': '2', 'text': 'IV4 逾時', 'action': '', 'level': '停機', 'reason': ''}] []
+  OK 路上 6 張
+  OK 第 36 捆第 3 張有問題
+  OK 張數變小 → 結束一捆、不滿捆＝強制排出、整捆剔除
+  OK 總捆數歸零 → 另開新批
+  OK 路上幾張紙公式
+  OK 前角照片的糊面 NG、後角照片的糊面 NG 都不算 → 第 1 張 OK [{'seq': 1, 'no': 1, 'ng': False, 'batch': '20261231_164736', 'seq_err': None, 'pos': [], 'pos_text': '', 'tagv': [], 'unchecked': False, 'values': [], 'time': '16:47:36'}]
+  OK 只收到 2 張照片 → 未檢查 [{'seq': 2, 'no': 2, 'ng': False, 'batch': '20261231_164736', 'seq_err': '少 1 張照片', 'pos': [], 'pos_text': '', 'tagv': [], 'unchecked': True, 'values': [], 'time': '16:47:36'}]
+  OK IV4 標準格式解析 {'no': 1234, 'judge': 'NG', 'tools': {'01': 'OK', '02': 'NG'}, 'values': ['80', '21500'], 'ptime': None, 'prog': None, 'master': None}
+全部通過：26 項

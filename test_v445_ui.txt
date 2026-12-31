@@ -1,0 +1,11 @@
+  OK AOI 可選 SLMP TCP／UDP、MODBUS/TCP
+  OK TCP 換 UDP：埠號留著，提示換掉
+  OK 選 MODBUS/TCP → 埠 502
+  OK 失敗原因留在視窗上：AOI 連不上：PLC 沒有開埠 502。查 GX Works3 有沒有加「MODBUS/TCP 連接設備」、埠號對不對、寫入後有沒有斷電重開
+  OK 視窗沒有超出
+  OK 改 MODBUS/TCP 後，原本填的 D／M 不用改就能存：設定已儲存並生效。
+  OK R04EN 有網路部、分配的提醒
+  OK 換回 SLMP：連線成功，錯誤清掉
+  OK 存回
+  OK 沒有 JS 錯誤
+全部通過：10 項

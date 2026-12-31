@@ -1,0 +1,26 @@
+  OK 三菱 FX5U 可以選 MODBUS/TCP
+  OK R04EN 也可以
+  OK D400 → holding 0190
+  OK M400 → coil 2190
+  OK X17 → input 000F
+  OK Y10 → coil 0008
+  OK SM400 → coil 5190
+  OK SD4538 → holding 61BA
+  OK B1F → coil 781F
+  OK 40101 → holding 0064
+  OK iQ-R 的 X 是 16 進位
+  OK R 沒分配 → 說清楚
+  OK M7680 超出分配
+  OK X 不能寫
+  OK D 填在位元格 → 擋
+  OK 讀 D400、X17
+  OK 寫 M1、D402
+  OK SLMP UDP 讀 1 個字、960 個字
+  OK UDP 掉一個封包 → 自動再問一次
+  OK UDP 寫
+  OK AOI 連不上：PLC 沒有開埠 16109。查 GX Works3 有沒有加「SLMP 連接設備（TCP）」、埠號對不對、寫入後有沒有斷電重開
+  OK AOI 連不上：PLC 收到資料後才切斷。查①埠 64429 是不是「SLMP 連接設備（TCP）」②通訊資料代碼是不是「二進位」；也可能是名額被別的程式占滿
+  OK AOI 連不上：PLC 一接上就切斷（還沒送資料）。多半是埠 64429 的「SLMP 連接設備（TCP）」名額被別的程式占滿：在 GX Works3 多加一個，或另外開一個專用的埠
+  OK AOI 連不上：PLC 一接上就切斷（還沒送資料）。多半是埠 64429 的「SLMP 連接設備（TCP）」名額被別的程式占滿：在 GX Works3 多加一個，或另外開一個專用的埠
+  OK AOI 連不上：PLC 沒有回應。查 IP、網路線、埠號 64429，還有通訊資料代碼是不是「二進位」
+全部通過：25 項

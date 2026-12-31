@@ -1,0 +1,33 @@
+OK   test_v43_plcnet   0 秒
+OK   test_v43_engine   9 秒
+OK   test_v43_integration   6 秒
+OK   test_v43_web   16 秒
+OK   test_v43_features   0 秒
+OK   test_v43_orders   0 秒
+OK   test_v431_map   0 秒
+OK   test_v440_plc   3 秒
+OK   test_v441_tags   0 秒
+OK   test_v41b   1 秒
+OK   test_v442   16 秒
+OK   test_v443   26 秒
+OK   test_v444   24 秒
+OK   test_v445   4 秒
+OK   test_v447   23 秒
+OK   test_v445 mbtcp  24 秒
+OK   test_v445 slmpu  23 秒
+OK   test_v446_ui   15 秒
+OK   test_v444_ui   34 秒
+OK   test_v445_ui   19 秒
+OK   fback1   33 秒
+OK   fback2   56 秒
+OK   fback3   63 秒
+OK   fback4   69 秒
+OK   fback5   68 秒
+OK   fback6   28 秒
+OK   fold   130 秒
+OK   fui   855 秒
+OK   fui3   247 秒
+OK   fui2 abort  307 秒
+OK   fui2 error  307 秒
+OK   fui2 empty  309 秒
+OK   fcheck D:\a\aoi-system\aoi-system\out\完整測試  1 秒

@@ -1,0 +1,24 @@
+u_header       12.9s
+u_login        5.1s
+u_mon          47.0s
+u_shift        10.5s
+u_aoi          59.3s
+u_cam          29.8s
+u_order        52.9s
+u_data1        55.7s
+u_long         65.6s
+u_fields       14.6s
+u_set          27.9s
+u_down         18.9s
+u_conn         34.7s
+u_data         22.7s
+u_setaoi       24.5s
+u_alarm        20.9s
+u_notify       7.0s
+u_perm         59.2s
+u_fac          19.4s
+u_files        32.3s
+u_pages        211.0s
+u_remote       11.3s
+u_misc         7.8s
+證據 785 筆，不過 0 筆

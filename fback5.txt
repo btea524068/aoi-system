@@ -1,0 +1,30 @@
+b_proto        0.9s
+b_worker       1.3s
+q_iv4          0.6s
+f_ftp2         2.8s
+p_files        0.4s
+d_orders2      0.0s
+m_auth         0.3s
+i_misc         0.1s
+l_conds        2.0s
+t_words        0.0s
+格數 253 擋下 1258 存得進去 743 有問題 0
+n_fuzz         36.8s
+h_map2         0.0s
+f_aoi2         0.5s
+a_core         1.0s
+a_engine       14.7s
+s_srv          0.6s
+a_main2        2.0s
+Exception in thread Thread-6797 (rd):
+Traceback (most recent call last):
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "D:\a\aoi-system\aoi-system\測試\完整測試\fback5.py", line 469, in rd
+    while go: open(e.cfg_path, "rb").read(); time.sleep(.001)
+              ^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: 'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\aoi_c_zm5jz8\\config.json'
+z_rest         2.9s
+證據 442 筆，不過 0 筆

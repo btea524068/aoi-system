@@ -1,0 +1,354 @@
+{"id": "M14", "what": "開機械廠帳號、設密碼", "ok": true, "got": "{'ok': True, 'changes': ['機械廠密碼已重設', '機械廠帳號已儲存']}", "shot": "", "t": "16:52:56"}
+{"id": "M01", "what": "五種身分都登入得了", "ok": true, "got": "{'廠商': '廠商', '機械廠': '祥機', '主管': '主管', '管理員': '管理員', '操作員': '操作員'}", "shot": "", "t": "16:52:56"}
+{"id": "M01", "what": "帳號不分大小寫", "ok": true, "got": "True", "shot": "", "t": "16:52:56"}
+{"id": "M01", "what": "密碼錯（含中文）：講帳號或密碼錯誤", "ok": true, "got": "{'ok': False, 'error': '帳號或密碼錯誤'}", "shot": "", "t": "16:52:56"}
+{"id": "M02", "what": "密碼錯（含中文）：講帳號或密碼錯誤", "ok": true, "got": "{'ok': False, 'error': '帳號或密碼錯誤'}", "shot": "", "t": "16:52:56"}
+{"id": "M08", "what": "權限「data.file」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (200, True), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M07", "what": "權限「data.file」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (200, True), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M08", "what": "權限「conn」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M07", "what": "權限「conn」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M08", "what": "權限「live.tags」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M07", "what": "權限「live.tags」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M08", "what": "權限「aoi.dev」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M07", "what": "權限「aoi.dev」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M08", "what": "權限「conn.plcs」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M07", "what": "權限「conn.plcs」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:56"}
+{"id": "M08", "what": "權限「aoi.timing」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「aoi.timing」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「aoi.tools」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「aoi.tools」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「prod.shift」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「prod.shift」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「prod.oee」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「prod.oee」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「prod.stop」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (200, True), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「prod.stop」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (200, True), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「prod.reject」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (200, True), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「prod.reject」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (200, True), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「data.report」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (200, True), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「data.report」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (200, True), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「data.backup」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「data.backup」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「alarm.list」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「alarm.list」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「alarm.reset」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「alarm.reset」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (200, True), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「prod.circ」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「prod.circ」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (200, True), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「feat.notify」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (403, False), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M07", "what": "權限「feat.notify」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (403, False), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:57"}
+{"id": "M08", "what": "權限「feat.spc」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (403, False), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:58"}
+{"id": "M07", "what": "權限「feat.spc」：能改的存得進去、不能改的伺服器擋掉", "ok": true, "got": "{'廠商': (200, True), '機械廠': (403, False), '主管': (403, False), '管理員': (403, False), '操作員': (403, False)}", "shot": "", "t": "16:52:58"}
+{"id": "M08", "what": "沒登入不能改設定", "ok": true, "got": "403", "shot": "", "t": "16:52:58"}
+{"id": "S06", "what": "沒登入不能改設定", "ok": true, "got": "403", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "11 顆按鈕都有測", "ok": true, "got": "{'files_tab', 'alarm_reset', 'collect', 'aoi_check', 'shift', 'order', 'flap', 'timing', 'quit', 'rejudge', 'reset'}", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「collect」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「aoi_check」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「reset」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「alarm_reset」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「flap」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「shift」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「timing」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「rejudge」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「order」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「files_tab」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「quit」保護層級 0：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, True]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「collect」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「aoi_check」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「reset」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「alarm_reset」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「flap」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「shift」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「timing」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「rejudge」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「order」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「files_tab」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「quit」保護層級 3：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, True, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「collect」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「aoi_check」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「reset」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「alarm_reset」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「flap」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「shift」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「timing」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「rejudge」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「order」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「files_tab」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「quit」保護層級 2：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, True, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「collect」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「aoi_check」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「reset」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「alarm_reset」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「flap」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「shift」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「timing」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「rejudge」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「order」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「files_tab」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M09", "what": "按鈕「quit」保護層級 1：主管／管理員／操作員／沒登入 誰能按", "ok": true, "got": "[True, False, False, False]", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "選用功能「bind_iv4」關→開", "ok": true, "got": "((False, False), True)", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "選用功能「report」關→開", "ok": true, "got": "((False, False), True)", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "選用功能「spc」關→開", "ok": true, "got": "((False, False), True)", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "選用功能「wall」關→開", "ok": true, "got": "((False, False), True)", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "選用功能「downtime」關→開", "ok": true, "got": "((False, False), True)", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "選用功能「reject」關→開", "ok": true, "got": "((False, False), True)", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "選用功能「notify」關→開", "ok": true, "got": "((False, False), True)", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "選用功能「oee」關→開", "ok": true, "got": "((False, False), True)", "shot": "", "t": "16:52:58"}
+{"id": "M10", "what": "關掉後伺服器也擋：照片牆、SPC、報告", "ok": true, "got": "[403, 403, 403]", "shot": "", "t": "16:52:58"}
+{"id": "M05", "what": "操作員不能改帳號", "ok": true, "got": "{'ok': False, 'error': '沒有權限設定帳號'}", "shot": "", "t": "16:52:58"}
+{"id": "M08", "what": "操作員不能改帳號", "ok": true, "got": "{'ok': False, 'error': '沒有權限設定帳號'}", "shot": "", "t": "16:52:58"}
+{"id": "M05", "what": "主管只能改下面層級", "ok": true, "got": "{'ok': False, 'error': '只能設定下面層級的帳號'}", "shot": "", "t": "16:52:58"}
+{"id": "M05", "what": "主管改操作員帳號密碼", "ok": true, "got": "{'ok': True, 'changes': ['操作員 密碼已變更', '帳號設定已儲存']}", "shot": "", "t": "16:52:58"}
+{"id": "M05", "what": "會擋：帳號重複", "ok": true, "got": "帳號「admin」重複了", "shot": "", "t": "16:52:58"}
+{"id": "M05", "what": "會擋：帳號有中文", "ok": true, "got": "帳號「小明」只能用英文字母、數字和 . _ - @，最多 32 字", "shot": "", "t": "16:52:58"}
+{"id": "M05", "what": "會擋：密碼太短", "ok": true, "got": "密碼要 4～32 個字", "shot": "", "t": "16:52:58"}
+{"id": "M05", "what": "會擋：帳號空白", "ok": true, "got": "帳號不可空白", "shot": "", "t": "16:52:58"}
+{"id": "M05", "what": "停用：已登入的踢掉、不能再登入", "ok": true, "got": "(False, False)", "shot": "", "t": "16:52:59"}
+{"id": "M05", "what": "密碼設成中文也登入得了", "ok": true, "got": "(True, True)", "shot": "", "t": "16:52:59"}
+{"id": "M01", "what": "密碼設成中文也登入得了", "ok": true, "got": "(True, True)", "shot": "", "t": "16:52:59"}
+{"id": "M07", "what": "主管只能看時，下面的最多也只能看", "ok": true, "got": "[2, 1, 1, 1]", "shot": "", "t": "16:52:59"}
+{"id": "M07", "what": "主管不能給別人比自己高的權限", "ok": true, "got": "1", "shot": "", "t": "16:52:59"}
+{"id": "M07", "what": "廠商鎖住：大家都看不到", "ok": true, "got": "[0, 0, 0]", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "新增解鎖密碼", "ok": true, "got": "{'ok': True}", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "主管不能用解鎖密碼", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "打錯會擋", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "解鎖後機械廠看得到鎖住的項目", "ok": true, "got": "(True, 2)", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "結束解鎖", "ok": true, "got": "0", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "還有效的不能直接刪", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "作廢：立刻恢復原狀", "ok": true, "got": "0", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "刪除", "ok": true, "got": "(True, 0)", "shot": "", "t": "16:52:59"}
+{"id": "M12", "what": "時間到自動失效", "ok": true, "got": "0", "shot": "", "t": "16:52:59"}
+{"id": "M11", "what": "臨時帳號登入", "ok": true, "got": "(True, 'temp')", "shot": "", "t": "16:52:59"}
+{"id": "M11", "what": "臨時帳號不能開臨時帳號、不能改廠商密碼", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M11", "what": "超過 72 小時、帳號重複會擋", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M11", "what": "有效的不能直接刪", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M11", "what": "到期強制登出、不能再登入", "ok": true, "got": "(False, False)", "shot": "", "t": "16:52:59"}
+{"id": "M11", "what": "作廢立刻登出，然後可以刪", "ok": true, "got": "(False, True)", "shot": "", "t": "16:52:59"}
+{"id": "M06", "what": "舊密碼錯會擋", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M06", "what": "兩次不一樣會擋", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M06", "what": "管理員改自己的密碼", "ok": true, "got": "{'ok': True}", "shot": "", "t": "16:52:59"}
+{"id": "M06", "what": "不准改自己密碼時會擋", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M13", "what": "廠商密碼變更，檔案裡看不到明碼", "ok": true, "got": "{'ok': True}", "shot": "", "t": "16:52:59"}
+{"id": "M14", "what": "機械廠改自己的密碼", "ok": true, "got": "{'ok': True}", "shot": "", "t": "16:52:59"}
+{"id": "M14", "what": "關掉允許項目就不能做", "ok": true, "got": "", "shot": "", "t": "16:52:59"}
+{"id": "M14", "what": "停用機械廠：不能登入", "ok": true, "got": "", "shot": "", "t": "16:53:00"}
+{"id": "M15", "what": "改名、排序：帳戶和權限一起換位", "ok": true, "got": "(True, ['管理員', '廠長', '操作員'])", "shot": "", "t": "16:53:00"}
+{"id": "M15", "what": "已登入的人身分跟著帳戶走，不會變成別人", "ok": true, "got": "'廠長'", "shot": "", "t": "16:53:00"}
+{"id": "M02", "what": "錯 5 次：密碼對也要等 1 分鐘", "ok": true, "got": "{'ok': False, 'error': '密碼錯誤太多次，請 1 分鐘後再試'}", "shot": "", "t": "16:53:02"}
+{"id": "M02", "what": "1 分鐘後可以登入", "ok": true, "got": "200", "shot": "", "t": "16:53:02"}
+{"id": "M04", "what": "登出", "ok": true, "got": "(True, False)", "shot": "", "t": "16:53:02"}
+{"id": "M03", "what": "倒數會減、有操作重算", "ok": true, "got": "(60, 19, 60)", "shot": "", "t": "16:53:02"}
+{"id": "M03", "what": "閒置 1 分鐘自動登出", "ok": true, "got": "(False, True)", "shot": "", "t": "16:53:02"}
+{"id": "M03", "what": "0 分、121 分會擋", "ok": true, "got": "", "shot": "", "t": "16:53:02"}
+{"id": "M03", "what": "關閉自動登出：沒有倒數", "ok": true, "got": "None", "shot": "", "t": "16:53:02"}
+{"id": "M12", "what": "自動產生密碼", "ok": true, "got": "", "shot": "", "t": "16:53:02"}
+{"id": "M11", "what": "自動產生密碼", "ok": true, "got": "", "shot": "", "t": "16:53:02"}
+{"id": "M05", "what": "重開後帳號設定都在", "ok": true, "got": "'廠長'", "shot": "", "t": "16:53:02"}
+{"id": "D10", "what": "重開後帳號設定都在", "ok": true, "got": "'廠長'", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：poll_ms", "ok": true, "got": "逾時 需為 100~30000 的整數", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：設定車速軟元件", "ok": true, "got": "設定車速軟元件：M1 是位元，這裡要填字（例如 D100）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：設定車速小數", "ok": true, "got": "設定車速軟元件：小數位數需為 0～6", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：印刷輪空", "ok": true, "got": "印刷輪清單至少要有一筆", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：印刷輪圓周", "ok": true, "got": "印刷輪第 1 筆：圓周需為 100～5000 mm", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：印刷輪名稱重複", "ok": true, "got": "印刷輪第 2 筆：名稱「FB922」重複", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：使用的輪不在清單", "ok": true, "got": "使用的印刷輪不在清單裡", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：異常燈", "ok": true, "got": "異常指示燈（紅）：D1 是字，這裡要填位元（例如 M100）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：曲線軟元件", "ok": true, "got": "曲線圖：軟元件空白", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：曲線小數", "ok": true, "got": "曲線圖：曲線圖小數位數需為 0~6", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：曲線上下限", "ok": true, "got": "曲線圖：曲線圖縱軸上限需大於下限", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：開始檢查寫只讀 X", "ok": true, "got": "AOI 開始檢查按鈕：X1 是只讀的，要寫入的格子不能用", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：開始＝停止", "ok": true, "got": "AOI 開始檢查與停止檢查不可用同一個軟元件", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：照片資料夾空白", "ok": true, "got": "AOI 照片儲存資料夾不可空白", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：容量", "ok": true, "got": "AOI 總容量上限需為 1～100000 GB", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：FTP 埠", "ok": true, "got": "FTP Port 需為 1～65535", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：FTP 帳號", "ok": true, "got": "FTP 帳號需為 1～48 個字（IV4 最多 48 字）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：IV4 IP", "ok": true, "got": "IV4 IP 格式錯誤", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：IV4 埠", "ok": true, "got": "IV4 Port 需為 1～65535", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：網頁埠", "ok": true, "got": "網頁 Port 需為 1~65535", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：記錄資料夾", "ok": true, "got": "儲存資料夾不可空白", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：點位重複", "ok": true, "got": "點位第 4 列：D0 重複設定", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：點位格式", "ok": true, "got": "點位第 4 列：D5 是字，這裡要填位元（例如 M100）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：點位小數", "ok": true, "got": "點位第 4 列：小數位數需為 0~6", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：連續 NG", "ok": true, "got": "剔除與警報：連續 NG 張數需為 0～10000", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：NG 率", "ok": true, "got": "剔除與警報：NG 率上限需為 0～100 %", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：NG 率張數", "ok": true, "got": "剔除與警報：NG 率計算張數需為 10～100000", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：剔除秒數", "ok": true, "got": "剔除信號 ON 秒數需為 0.1～10", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：剔除軟元件", "ok": true, "got": "剔除這一捆：D1 是字，這裡要填位元（例如 M100）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：糊箱機軟元件", "ok": true, "got": "目前捆內張數：M1 是位元，這裡要填字（例如 D100）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：停機秒數", "ok": true, "got": "停機判斷秒數需為 5～3600", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：停機原因空", "ok": true, "got": "停機原因清單至少一個，每個 1～20 個字；OEE 計畫停機「換單／換版」不在停機原因清單；OEE 計畫停機「休息／用餐」不在停機原因清單", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：報告資料夾", "ok": true, "got": "訂單報告資料夾不可空白", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：計畫停機不在清單", "ok": true, "got": "OEE 計畫停機「沒有」不在停機原因清單", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：相機高度", "ok": true, "got": "拍照時機 鏡頭到紙板高度：要 50～3000 mm（IV4-G500CA 安裝距離）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：重疊", "ok": true, "got": "拍照時機 重疊：要 0 以上，而且比視野小", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：拍照時機數值", "ok": true, "got": "拍照時機 光電到相機距離：數值要 0～5000", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：拍照時機軟元件", "ok": true, "got": "拍照時機 拍攝間距：M1 是位元，這裡要填字（例如 D100）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：每張紙紀錄空白", "ok": true, "got": "拍照時機 每張紙紀錄：軟元件空白，軟體會分不出每一張紙（預設 AOI・D1100）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：校正係數超出", "ok": true, "got": "線速度校正：校正係數 9 超出上下限 0.5～2", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：校正上下限", "ok": true, "got": "線速度校正：下限要大於 0，上限要大於下限（最大 1000）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：路上距離", "ok": true, "got": "路上幾張紙：距離要 0～100000 mm、紙間隙 0～5000 mm", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：紙幅軟元件", "ok": true, "got": "紙幅軟元件：M1 是位元，這裡要填字（例如 D100）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：未檢查方式", "ok": true, "got": "未檢查的處理方式錯誤", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：安靜時段", "ok": true, "got": "通知安靜時段時間格式需為 HH:MM", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：通知上限", "ok": true, "got": "通知每小時上限需為 0～1000", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：運轉模式", "ok": true, "got": "運轉模式要選單機或連線", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：儲存條件", "ok": true, "got": "AOI 儲存條件錯誤", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：超過上限動作", "ok": true, "got": "AOI 超過上限時的動作錯誤", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：軟元件分配", "ok": true, "got": "軟元件分配第 1 列：「ZZ」不是數字", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "會擋：FTP 密碼太長", "ok": true, "got": "FTP 密碼最多 16 個字（IV4 最多 16 字）", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "擋掉之後原本的設定沒被動到", "ok": true, "got": "[]", "shot": "", "t": "16:53:02"}
+{"id": "N02", "what": "取樣週期超出範圍：自動拉回", "ok": true, "got": "200", "shot": "", "t": "16:53:02"}
+{"id": "N10", "what": "單機 ↔ 連線：糊箱機點位、設定留著", "ok": true, "got": "(3, 4)", "shot": "", "t": "16:53:02"}
+{"id": "N10", "what": "單機：講出哪些點不讀", "ok": true, "got": "['g（糊箱機・D9）']", "shot": "", "t": "16:53:02"}
+{"id": "N07", "what": "點位 CSV 匯出再匯入一樣", "ok": true, "got": "([('溫,度', 'float32', 'D5'), ('門', 'bit', 'M7')], [])", "shot": "", "t": "16:53:02"}
+{"id": "N07", "what": "欄位順序不同、Big5、格式錯的列會講", "ok": true, "got": "['第 3 列：看不懂格式「亂寫」']", "shot": "", "t": "16:53:02"}
+{"id": "N01", "what": "重開：設定都在", "ok": true, "got": "(4, 'solo')", "shot": "", "t": "16:53:02"}
+{"id": "O01", "what": "立即備份：設定、帳號、訂單都在", "ok": true, "got": "['config.json', 'auth.json', 'orders.json']", "shot": "", "t": "16:53:02"}
+{"id": "O06", "what": "同一秒再備份：檔名不同", "ok": true, "got": "('AOI生產優化系統備份_20261231_165302.zip', 'AOI生產優化系統備份_20261231_165302_2.zip')", "shot": "", "t": "16:53:02"}
+{"id": "O07", "what": "沒打「還原」不做", "ok": true, "got": "{'ok': False, 'error': '請輸入「還原」兩個字'}", "shot": "", "t": "16:53:02"}
+{"id": "O07", "what": "沒勾內容會擋", "ok": true, "got": "", "shot": "", "t": "16:53:02"}
+{"id": "O07", "what": "找不到備份會講", "ok": true, "got": "", "shot": "", "t": "16:53:02"}
+{"id": "O03", "what": "只還原設定（馬上還原也對）：客戶、帳號不動", "ok": true, "got": "(True, '一號機', 2, 'changed')", "shot": "", "t": "16:53:02"}
+{"id": "O06", "what": "只還原設定（馬上還原也對）：客戶、帳號不動", "ok": true, "got": "(True, '一號機', 2, 'changed')", "shot": "", "t": "16:53:02"}
+{"id": "O06", "what": "原本那份備份沒被蓋掉", "ok": true, "got": "True", "shot": "", "t": "16:53:02"}
+{"id": "O05", "what": "還原客戶與配方", "ok": true, "got": "['甲']", "shot": "", "t": "16:53:02"}
+{"id": "O04", "what": "還原帳號：馬上生效、檔案也對、所有人登出", "ok": true, "got": "('12345678', '12345678', False)", "shot": "", "t": "16:53:02"}
+{"id": "O03", "what": "還原前自動另存目前的", "ok": true, "got": "7", "shot": "", "t": "16:53:02"}
+{"id": "O02", "what": "昨晚 23:30 電腦關著沒備份 → 早上開機補一次；當天 23:30 再備份一次；超過保留天數的刪掉", "ok": true, "got": "(1, 1, 2, False)", "shot": "", "t": "16:53:02"}
+{"id": "O02", "what": "時間打 9:30（沒補 0）也會備份", "ok": true, "got": "3", "shot": "", "t": "16:53:02"}
+{"id": "O02", "what": "含即時數據紀錄", "ok": true, "got": "", "shot": "", "t": "16:53:02"}
+{"id": "O02", "what": "關掉就不備份", "ok": true, "got": "3", "shot": "", "t": "16:53:02"}
+{"id": "O09", "what": "匯出設定", "ok": true, "got": "{'ok': True, 'name': 'AOI生產優化系統設定_v4.4.9_20261231_165302.json'}", "shot": "", "t": "16:53:02"}
+{"id": "O09", "what": "沒打「匯入」不做", "ok": true, "got": "", "shot": "", "t": "16:53:02"}
+{"id": "O09", "what": "匯入設定", "ok": true, "got": "(True, 'A機')", "shot": "", "t": "16:53:03"}
+{"id": "O09", "what": "不是這個軟體的檔會擋", "ok": true, "got": "這不是 AOI生產優化系統 的設定檔", "shot": "", "t": "16:53:03"}
+{"id": "O09", "what": "找不到檔、跳資料夾會擋", "ok": true, "got": "", "shot": "", "t": "16:53:03"}
+{"id": "O09", "what": "刪除", "ok": true, "got": "(True, False)", "shot": "", "t": "16:53:03"}
+{"id": "O09", "what": "亂給指令", "ok": true, "got": "400", "shot": "", "t": "16:53:03"}
+{"id": "S07", "what": "亂給指令", "ok": true, "got": "400", "shot": "", "t": "16:53:03"}
+{"id": "O08", "what": "存成出廠值", "ok": true, "got": "{'saved': True, 'time': '2026-12-31 16:53:03', 'by': '廠商'}", "shot": "", "t": "16:53:03"}
+{"id": "O08", "what": "沒打「恢復」不做", "ok": true, "got": "", "shot": "", "t": "16:53:03"}
+{"id": "O08", "what": "恢復出廠值：設定、密碼都回來，客戶不動，要重新登入", "ok": true, "got": "(True, 'A機', '12345678', 1, False)", "shot": "", "t": "16:53:03"}
+{"id": "O08", "what": "沒存過出廠值：用程式預設", "ok": true, "got": "{'ok': True, 'result': '程式預設值（沒有儲存過出廠值）', 'relogin': True}", "shot": "", "t": "16:53:03"}
+{"id": "O10", "what": "沒打「清除」不做", "ok": true, "got": "", "shot": "", "t": "16:53:03"}
+{"id": "O10", "what": "清除即時數據紀錄：檔案、曲線、事件", "ok": true, "got": "(True, [], 0, True)", "shot": "", "t": "16:53:03"}
+{"id": "O11", "what": "檢查中不能清", "ok": true, "got": "{'ok': False, 'error': '檢查中（資料夾還沒結束）不能清除，請先停止檢查'}", "shot": "", "t": "16:53:03"}
+{"id": "O11", "what": "清除 AOI", "ok": true, "got": "(True, [])", "shot": "", "t": "16:53:03"}
+{"id": "S07", "what": "亂給指令", "ok": true, "got": "400", "shot": "", "t": "16:53:03"}
+{"id": "P01", "what": "資料夾：即時數據記錄、AOI 影像、USB", "ok": true, "got": "(['rec', 'aoi'], 1)", "shot": "", "t": "16:53:03"}
+{"id": "P01", "what": "清單", "ok": true, "got": "['f0.csv', 'f1.csv', 'f2.csv']", "shot": "", "t": "16:53:03"}
+{"id": "P01", "what": "樹", "ok": true, "got": "", "shot": "", "t": "16:53:03"}
+{"id": "P02", "what": "CSV 預覽", "ok": true, "got": "[['1', '中']]", "shot": "", "t": "16:53:03"}
+{"id": "P02", "what": "看照片、下載", "ok": true, "got": "image/png", "shot": "", "t": "16:53:03"}
+{"id": "P03", "what": "新增資料夾", "ok": true, "got": "", "shot": "", "t": "16:53:03"}
+{"id": "P03", "what": "同名、非法字元、空白會擋", "ok": true, "got": "", "shot": "", "t": "16:53:03"}
+{"id": "P04", "what": "改名沒帳號密碼會擋", "ok": true, "got": "{'ok': False, 'need_pw': True, 'error': '帳號或密碼錯誤'}", "shot": "", "t": "16:53:03"}
+{"id": "P04", "what": "操作員沒權限", "ok": true, "got": "{'ok': False, 'need_pw': True, 'error': '這個帳號沒有刪除／改名的權限'}", "shot": "", "t": "16:53:03"}
+{"id": "P04", "what": "改名（自動留副檔名）", "ok": true, "got": "{'ok': True, 'result': '改名.csv'}", "shot": "", "t": "16:53:03"}
+{"id": "P04", "what": "跟別的檔同名會擋", "ok": true, "got": "", "shot": "", "t": "16:53:04"}
+{"id": "P05", "what": "複製，重複的加 (2)", "ok": true, "got": "['f1 (2).csv', 'f1.csv']", "shot": "", "t": "16:53:04"}
+{"id": "P05", "what": "移動（可以跨資料夾）", "ok": true, "got": "", "shot": "", "t": "16:53:04"}
+{"id": "P05", "what": "不能放到自己裡面", "ok": true, "got": "", "shot": "", "t": "16:53:04"}
+{"id": "P07", "what": "壓縮", "ok": true, "got": "3", "shot": "", "t": "16:53:04"}
+{"id": "P08", "what": "匯出到 USB", "ok": true, "got": "{'ok': True, 'result': 'C:\\\\Users\\\\RUNNER~1\\\\AppData\\\\Local\\\\Temp\\\\tmpfpqy9z0f\\\\AOI生產優化系統匯出_20261231_165304'}", "shot": "", "t": "16:53:04"}
+{"id": "P08", "what": "不是 USB 會擋", "ok": true, "got": "", "shot": "", "t": "16:53:04"}
+{"id": "P06", "what": "刪除密碼錯會擋", "ok": true, "got": "{'ok': False, 'need_pw': True, 'error': '帳號或密碼錯誤'}", "shot": "", "t": "16:53:04"}
+{"id": "P06", "what": "刪除：放到資源回收筒，不是真的消失", "ok": true, "got": "{'ok': True, 'result': 1}", "shot": "", "t": "16:53:04"}
+{"id": "P06", "what": "沒選東西會講", "ok": true, "got": "", "shot": "", "t": "16:53:04"}
+{"id": "P09", "what": "不能跳出範圍", "ok": true, "got": "[False, False, 404, False]", "shot": "", "t": "16:53:04"}
+{"id": "S05", "what": "不能跳出範圍", "ok": true, "got": "[False, False, 404, False]", "shot": "", "t": "16:53:04"}
+{"id": "P09", "what": "檢查中的資料夾不能刪、不能移", "ok": true, "got": "一號機_20261231_165304", "shot": "", "t": "16:53:04"}
+{"id": "P09", "what": "記錄中的檔案不能刪", "ok": true, "got": "{'ok': False, 'error': '記錄中的檔案或資料夾不能刪除'}", "shot": "", "t": "16:53:04"}
+{"id": "P01", "what": "不認識的指令", "ok": true, "got": "(404, 404)", "shot": "", "t": "16:53:04"}
+{"id": "S07", "what": "不認識的指令", "ok": true, "got": "(404, 404)", "shot": "", "t": "16:53:04"}
+{"id": "Q01", "what": "連線、型號、程式名、運轉", "ok": true, "got": "{'version': 'R1.10.00', 'model': 'IV4-G500CA', 'run': True, 'busy': False, 'ready': True, 'capturing': True, 'warn': False, 'error': False, 'error_no': '000', 'warn_no': '000', 'program': 3, 'program_name': '三層A楞 印刷', 'stats': {'trigger': 0, 'ok': 0, 'ng': 0, 'trig_err': 0}, 'rfc': 0, 'time': '2026-12-31 16:53:04', 'last_ok': 1798735984.6716447, 'time_diff': -1}", "shot": "", "t": "16:53:04"}
+{"id": "Q02", "what": "連線、型號、程式名、運轉", "ok": true, "got": "{'version': 'R1.10.00', 'model': 'IV4-G500CA', 'run': True, 'busy': False, 'ready': True, 'capturing': True, 'warn': False, 'error': False, 'error_no': '000', 'warn_no': '000', 'program': 3, 'program_name': '三層A楞 印刷', 'stats': {'trigger': 0, 'ok': 0, 'ng': 0, 'trig_err': 0}, 'rfc': 0, 'time': '2026-12-31 16:53:04', 'last_ok': 1798735984.6716447, 'time_diff': -1}", "shot": "", "t": "16:53:04"}
+{"id": "Q02", "what": "警告號碼", "ok": true, "got": "012", "shot": "", "t": "16:53:05"}
+{"id": "Q04", "what": "清除警告", "ok": true, "got": "000", "shot": "", "t": "16:53:06"}
+{"id": "Q03", "what": "觸發測試 T1，統計 +1", "ok": true, "got": "{'max_ms': 12, 'min_ms': 8, 'ave_ms': 10, 'trigger': 1, 'ok': 1, 'ng': 0, 'trig_err': 0}", "shot": "", "t": "16:53:07"}
+{"id": "Q02", "what": "觸發測試 T1，統計 +1", "ok": true, "got": "{'max_ms': 12, 'min_ms': 8, 'ave_ms': 10, 'trigger': 1, 'ok': 1, 'ng': 0, 'trig_err': 0}", "shot": "", "t": "16:53:07"}
+{"id": "Q07", "what": "重置統計", "ok": true, "got": "{'trigger': 0, 'ok': 0, 'ng': 0, 'trig_err': 0}", "shot": "", "t": "16:53:07"}
+{"id": "Q02", "what": "跟電腦差 3600 秒看得出來", "ok": true, "got": "3599", "shot": "", "t": "16:53:07"}
+{"id": "Q07", "what": "跟電腦差 3600 秒看得出來", "ok": true, "got": "3599", "shot": "", "t": "16:53:07"}
+{"id": "Q07", "what": "同步時間", "ok": true, "got": "-0.807658", "shot": "", "t": "16:53:07"}
+{"id": "Q05", "what": "切換程式", "ok": true, "got": "(True, 5)", "shot": "", "t": "16:53:07"}
+{"id": "Q05", "what": "改名", "ok": true, "got": "('五號程式', '五號程式')", "shot": "", "t": "16:53:07"}
+{"id": "Q05", "what": "空白名稱會擋", "ok": true, "got": "", "shot": "", "t": "16:53:07"}
+{"id": "Q06", "what": "掃工具", "ok": true, "got": "[1, 2, 3, 4, 5]", "shot": "", "t": "16:53:07"}
+{"id": "Q06", "what": "寫入、讀回", "ok": true, "got": "(61, [61, 95])", "shot": "", "t": "16:53:07"}
+{"id": "Q06", "what": "讀取", "ok": true, "got": "{'tool': 2, 'lower': 44, 'upper': 88}", "shot": "", "t": "16:53:07"}
+{"id": "Q06", "what": "不存在的工具：回錯誤說明", "ok": true, "got": "{'ok': False, 'error': 'DR 錯誤 22：參數數值或範圍有誤'}", "shot": "", "t": "16:53:07"}
+{"id": "Q12", "what": "不存在的工具：回錯誤說明", "ok": true, "got": "{'ok': False, 'error': 'DR 錯誤 22：參數數值或範圍有誤'}", "shot": "", "t": "16:53:07"}
+{"id": "Q06", "what": "自訂名稱記得", "ok": true, "got": "'前邊'", "shot": "", "t": "16:53:07"}
+{"id": "Q08", "what": "FTP 檔名寫入、讀回", "ok": true, "got": "('NEWNAME', 'NEWNAME')", "shot": "", "t": "16:53:07"}
+{"id": "S07", "what": "亂給指令、少參數不當掉", "ok": true, "got": "{'ok': False, 'error': \"參數錯誤：'no'\"}", "shot": "", "t": "16:53:07"}
+{"id": "Q09", "what": "備份目前程式", "ok": true, "got": "{'ok': True, 'result': {'file': 'IV4備份_20261231_165307_P005.json', 'programs': 1, 'skipped': []}}", "shot": "", "t": "16:53:07"}
+{"id": "Q10", "what": "比較：列出 2 項不同", "ok": true, "got": "2", "shot": "", "t": "16:53:07"}
+{"id": "Q10", "what": "比較不會改到 IV4", "ok": true, "got": "10", "shot": "", "t": "16:53:07"}
+{"id": "Q10", "what": "還原：寫回、核對", "ok": true, "got": "(2, 61, 'LOT005')", "shot": "", "t": "16:53:07"}
+{"id": "Q09", "what": "備份全部程式 P000～P031，做完切回原本的", "ok": true, "got": "{'ok': True, 'result': {'file': 'IV4備份_20261231_165308_全部程式.json', 'programs': 6, 'skipped': [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}", "shot": "", "t": "16:53:08"}
+{"id": "Q09", "what": "清單", "ok": true, "got": "2", "shot": "", "t": "16:53:08"}
+{"id": "Q10", "what": "採集中不能備份全部、不能還原", "ok": true, "got": "{'ok': False, 'error': '還原前請先停止採集'}", "shot": "", "t": "16:53:08"}
+{"id": "Q09", "what": "採集中不能備份全部、不能還原", "ok": true, "got": "{'ok': False, 'error': '還原前請先停止採集'}", "shot": "", "t": "16:53:08"}
+{"id": "Q10", "what": "刪除備份", "ok": true, "got": "(True, 1)", "shot": "", "t": "16:53:08"}
+{"id": "Q10", "what": "檔名亂填會擋", "ok": true, "got": "", "shot": "", "t": "16:53:08"}
+{"id": "S05", "what": "檔名亂填會擋", "ok": true, "got": "", "shot": "", "t": "16:53:08"}
+{"id": "Q10", "what": "壞掉的備份檔標出來", "ok": true, "got": "", "shot": "", "t": "16:53:08"}
+{"id": "Q11", "what": "收到自動傳送判定，原始資料看得到", "ok": true, "got": "['16:53:08\\u3000RT,07001,NG,10000000,00013,005,01,NG,0000012,02,OK,0000085,03,OK,0000085,04,OK,0000085,05,OK,0000085']", "shot": "", "t": "16:53:08"}
+{"id": "Q11", "what": "看不懂的格式：提醒、不斷線", "ok": true, "got": "已連線", "shot": "", "t": "16:53:08"}
+{"id": "Q11", "what": "詳細格式解析：編號、處理時間、工具、無法判定", "ok": true, "got": "(8, 13, {'01': 'OK', '02': '--'})", "shot": "", "t": "16:53:08"}
+{"id": "Q11", "what": "處理時間給拍照時機用", "ok": true, "got": "13", "shot": "", "t": "16:53:08"}
+{"id": "Q01", "what": "IV4 斷線：自動重連", "ok": true, "got": "已連線", "shot": "", "t": "16:53:10"}
+{"id": "Q12", "what": "IV4 斷線：自動重連", "ok": true, "got": "已連線", "shot": "", "t": "16:53:10"}
+{"id": "Q01", "what": "離線", "ok": true, "got": "離線", "shot": "", "t": "16:53:10"}
+{"id": "Q12", "what": "離線時下指令會講", "ok": true, "got": "", "shot": "", "t": "16:53:10"}
+{"id": "N13", "what": "測試連線：成功、失敗", "ok": true, "got": "(True, False)", "shot": "", "t": "16:53:12"}
+{"id": "Q12", "what": "連不上：講原因、3 秒後重試", "ok": true, "got": "無法連線到 IV4 127.0.0.1:57925（[WinError 10061] No connection could be made because the target machine actively refused it），3 秒後重試", "shot": "", "t": "16:53:14"}
+{"id": "R01", "what": "寫入 PLC：D400、D402、D408、D410、D412、D414 都對", "ok": true, "got": "[305.5, 61.9, 3.1, 5.0, 20.0, 2.0]", "shot": "", "t": "16:53:15"}
+{"id": "R01", "what": "從 PLC 讀取", "ok": true, "got": "299.0", "shot": "", "t": "16:53:15"}
+{"id": "R01", "what": "記下寫入時間", "ok": true, "got": "2026-12-31 16:53", "shot": "", "t": "16:53:15"}
+{"id": "R02", "what": "230 mm 高 → 視野 92.9 mm", "ok": true, "got": "92.90169491525424", "shot": "", "t": "16:53:15"}
+{"id": "R02", "what": "糊面 30～900 mm 每 1 mm 都算：照片之間沒有拍不到的地方", "ok": true, "got": "[]", "shot": "", "t": "16:53:15"}
+{"id": "R04", "what": "寫入校正係數 D420", "ok": true, "got": "({'ok': True, 'value': 1.025, 'last_write': '2026-12-31 16:53'}, 1.025)", "shot": "", "t": "16:53:15"}
+{"id": "R04", "what": "讀取", "ok": true, "got": "1.025", "shot": "", "t": "16:53:16"}
+{"id": "R04", "what": "超出上下限、不是數字：不寫", "ok": true, "got": "['校正係數 9 超出上下限 0.5～2', '校正係數 0.1 超出上下限 0.5～2', '校正係數要填數字', '校正係數要填數字']", "shot": "", "t": "16:53:16"}
+{"id": "R04", "what": "沒連線不寫、設定值也不變", "ok": true, "got": "{'ok': False, 'error': 'PLC「AOI」沒有連線，無法寫入 D420'}", "shot": "", "t": "16:53:16"}
+{"id": "R01", "what": "沒連線：每項都說失敗", "ok": true, "got": "[{'item': '光電到相機距離', 'ok': False, 'error': 'PLC「AOI」沒有連線，無法寫入 D400'}]", "shot": "", "t": "16:53:16"}
+{"id": "R05", "what": "連續 5 張一樣：學好、寫進 PLC D416", "ok": true, "got": "(350.0, 350.0)", "shot": "", "t": "16:53:19"}
+{"id": "R05", "what": "拍攝間距照長度平均分，寫進 D402", "ok": true, "got": "70.0", "shot": "", "t": "16:53:19"}
+{"id": "R02", "what": "拍攝間距照長度平均分，寫進 D402", "ok": true, "got": "70.0", "shot": "", "t": "16:53:19"}
+{"id": "R07", "what": "整批變長：提醒一次、警報、不會自己重學", "ok": true, "got": "['拍照時機寫入 PLC：光電到相機距離=305.5、拍攝間距=61.9、車速補償時間=3.1、光電最短 ON 長度=5.0、糊面長度容許誤差（±）=20.0、觸發寬度=2.0、糊面長度基準（光電自己學，軟體自動寫）=0.0，廠商', '拍照時機寫入 PLC：光電到相機距離失敗、拍攝間距失敗、車速補償時間失敗、光電最短 ON 長度失敗、糊面長度容許誤差（±）失敗、觸發寬度失敗、糊面長度基準（光電自己學，軟體自動寫）失敗，廠商', '糊面長度重新學：換版號', '糊面長度學好了：350.0 mm', '糊面長度變了：學到的是 350.0 mm，現在是 420.0 mm。有換單請按「重新學」，沒換單請檢查開槽', 'AOI 警報：糊面長度變了：學到的是 350.0 mm，現在是 420.0 mm。有換單請按「重新學」，沒換單請檢查開槽']", "shot": "", "t": "16:53:22"}
+{"id": "R06", "what": "停車、斷線不重學", "ok": true, "got": "350.0", "shot": "", "t": "16:53:23"}
+{"id": "R06", "what": "按重新學", "ok": true, "got": "(None, 0.0)", "shot": "", "t": "16:53:23"}
+{"id": "R06", "what": "學到新的", "ok": true, "got": "420.0", "shot": "", "t": "16:53:25"}
+{"id": "R06", "what": "換版號自動重學", "ok": true, "got": "None", "shot": "", "t": "16:53:25"}
+{"id": "R05", "what": "長度亂跳：不學", "ok": true, "got": "None", "shot": "", "t": "16:53:27"}
+{"id": "R06", "what": "重開程式還記得", "ok": true, "got": "300.0", "shot": "", "t": "16:53:30"}
+{"id": "R08", "what": "量到的紙距跟紙幅差超過 5%：提醒", "ok": true, "got": "['AOI 量到的紙距 1000.0 mm 跟算出來的 823.2 mm（紙幅＋紙間隙）差 21%，請確認版號的紙幅']", "shot": "", "t": "16:53:30"}
+{"id": "S06", "what": "遠端沒登入：38 支讀取 API 全部擋掉", "ok": true, "got": "{'/api/whoami': 200}", "shot": "", "t": "16:53:31"}
+{"id": "S01", "what": "遠端沒登入：38 支讀取 API 全部擋掉", "ok": true, "got": "{'/api/whoami': 200}", "shot": "", "t": "16:53:31"}
+{"id": "S06", "what": "遠端沒登入：55 支操作 API 全部擋掉（登入、登出、延長除外）", "ok": true, "got": "{'/api/logout': 200, '/api/touch': 200}", "shot": "", "t": "16:53:31"}
+{"id": "S01", "what": "遠端沒登入：55 支操作 API 全部擋掉（登入、登出、延長除外）", "ok": true, "got": "{'/api/logout': 200, '/api/touch': 200}", "shot": "", "t": "16:53:31"}
+{"id": "S01", "what": "手機登入頁看得到", "ok": true, "got": "", "shot": "", "t": "16:53:31"}
+{"id": "S01", "what": "手機登入後只能看", "ok": true, "got": "'view'", "shot": "", "t": "16:53:31"}
+{"id": "S01", "what": "看得到狀態、照片、檔案", "ok": true, "got": "[200, 200, 200]", "shot": "", "t": "16:53:31"}
+{"id": "S01", "what": "只能看：所有操作都擋", "ok": true, "got": "{}", "shot": "", "t": "16:53:31"}
+{"id": "S04", "what": "只能看：所有操作都擋", "ok": true, "got": "{}", "shot": "", "t": "16:53:31"}
+{"id": "S02", "what": "允許網頁操作：可以開始採集、換班、切單位", "ok": true, "got": "[True, True, True]", "shot": "", "t": "16:53:31"}
+{"id": "S04", "what": "開放操作後，設定、備份、檔案、權限還是不行", "ok": true, "got": "{}", "shot": "", "t": "16:53:31"}
+{"id": "S04", "what": "讀不到設定、帳號、報告", "ok": true, "got": "[403, 401, 403, 403]", "shot": "", "t": "16:53:31"}
+{"id": "S01", "what": "亂給本機識別碼沒用", "ok": true, "got": "'none'", "shot": "", "t": "16:53:31"}
+{"id": "S05", "what": "別的網站送來的操作擋掉", "ok": true, "got": "403", "shot": "", "t": "16:53:31"}
+{"id": "S05", "what": "同一個網站可以", "ok": true, "got": "200", "shot": "", "t": "16:53:31"}
+{"id": "S05", "what": "靜態檔不能跳資料夾", "ok": true, "got": "[404, 404, 404, 200, 200]", "shot": "", "t": "16:53:32"}
+{"id": "S07", "what": "每一支操作 API 塞 6 種亂資料：都有正常回應，沒有當掉", "ok": true, "got": "{}", "shot": "", "t": "16:53:57"}
+{"id": "S07", "what": "每一支讀取 API 塞亂參數：都有回應", "ok": true, "got": "{}", "shot": "", "t": "16:53:57"}
+{"id": "S07", "what": "超過 5 MB 的資料會擋，程式還活著", "ok": true, "got": "", "shot": "", "t": "16:53:57"}
+{"id": "S07", "what": "HEAD 也有回應", "ok": true, "got": "", "shot": "", "t": "16:53:57"}
+{"id": "S05", "what": "設定裡不會送出 FTP 密碼、通知權杖", "ok": true, "got": "{'enabled': False, 'port': 57954, 'user': 'iv4'}", "shot": "", "t": "16:53:57"}
+{"id": "S05", "what": "權杖遮住，存回去不會變成星號", "ok": true, "got": "********", "shot": "", "t": "16:53:57"}
+{"id": "L01", "what": "權杖遮住，存回去不會變成星號", "ok": true, "got": "********", "shot": "", "t": "16:53:57"}
+{"id": "N01", "what": "改網頁 Port：提醒要重開", "ok": true, "got": "{'ok': True, 'restart_needed': True}", "shot": "", "t": "16:53:57"}
+{"id": "S03", "what": "改網頁 Port：提醒要重開", "ok": true, "got": "{'ok': True, 'restart_needed': True}", "shot": "", "t": "16:53:57"}
+{"id": "S03", "what": "關閉網頁功能：手機登入不了、已登入的也不能看", "ok": true, "got": "(401, 403, 'admin')", "shot": "", "t": "16:53:57"}
+{"id": "S03", "what": "重開後只聽本機", "ok": true, "got": "('127.0.0.1', 58561)", "shot": "", "t": "16:53:58"}
