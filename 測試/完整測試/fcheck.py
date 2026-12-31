@@ -60,7 +60,7 @@ def lines(c):
     return r
 def gate(t, tot, miss, note):
     global bad
-    un = [x for x in miss if not any(k in x[1] for k in note)]; bad += len(un)
+    un = [x for x in miss if not any(k == x[1] or (len(k) > 14 and k in x[1]) for k in note)]; bad += len(un)
     print("%s 共 %d：跑過 %.2f%%、有說明 %d、漏 %d" % (t, tot, 100 - 100.0 * sum(x[2] for x in miss) / tot, len(miss) - len(un), len(un)))
     for x in un: print("  漏", x[0], x[1][:160])
 tot, miss = 0, []
