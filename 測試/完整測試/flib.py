@@ -56,6 +56,7 @@ def wait(fn, t=8.0, step=0.05):
 def free(udp=False):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM if udp else socket.SOCK_STREAM); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
 def section(fn):
+    if os.environ.get("SEC") and fn.__name__ not in os.environ["SEC"].split(","): return      # 只跑指定的段落
     t = time.time()
     try:
         fn()

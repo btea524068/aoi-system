@@ -45,7 +45,7 @@ def w_misc():
 def w_two():
     """第二批改壞測試漏掉的"""
     import sheetmap, ftpserver, shifts, contextlib
-    ev = []; w = tempfile.mkdtemp(); cfg = dict(core.default_config()["aoi"], folder=w + "/img"); a = aoi.AoiManager(lambda: cfg, w, lambda m, c="": ev.append(m), lambda: [], get_root=lambda: {"tools": {"enabled": False, "rows": []}}); eq("F17", "沒有這個資料夾的檔案", a.read_file("沒有", "x.jpg"), (None, None)); a.start_batch("一"); a.on_mapped({"no": 1, "flags": 0, "why": None, "results": [{"judge": "NG", "tools": {}, "values": [], "no": 0}]}); a.on_file("x/a_NG.jpg", b"1"); a.end_batch("x"); a.clear_records(); eq("O11", "清除 AOI 後記憶體裡的照片也清掉", (len(a.cache), a.cache_bytes, a.photo(1, 1)), (0, 0, (None, None))); n = [0]; a._check_capacity = lambda: n.__setitem__(0, n[0] + 1); time.sleep(3.2); ck("F21", "容量約 10 秒檢查一次，不會一直掃硬碟", n[0] <= 1, n[0]); a.shutdown()
+    ev = []; w = tempfile.mkdtemp(); cfg = dict(core.default_config()["aoi"], folder=w + "/img"); a = aoi.AoiManager(lambda: cfg, w, lambda m, c="": ev.append(m), lambda: [], get_root=lambda: {"tools": {"enabled": False, "rows": []}}); eq("F17", "沒有這個資料夾的檔案", a.read_file("沒有", "x.jpg"), (None, None)); a.start_batch("一"); a.on_mapped({"no": 1, "flags": 0, "why": None, "results": [{"judge": "NG", "tools": {}, "values": [], "no": 0}]}); a.on_file("x/a_NG.jpg", b"1"); a.end_batch("x"); a.clear_records(); eq("O11", "清除 AOI 後記憶體裡的照片也清掉", (len(a.cache), a.cache_bytes, a.photo(1, 1)), (0, 0, (None, None))); a.shutdown(); n = [0]; o = aoi.AoiManager._check_capacity; aoi.AoiManager._check_capacity = lambda s_: n.append(s_); a = aoi.AoiManager(lambda: cfg, w, lambda m, c="": 0, lambda: []); time.sleep(3.5); aoi.AoiManager._check_capacity = o; ck("F21", "開程式後馬上檢查一次容量，之後約 10 秒一次，不會一直掃硬碟", 1 <= sum(x is a for x in n) <= 2, sum(x is a for x in n)); a.shutdown()
     d = auth.default_auth(); d["oem"].update(enabled=True, user="wei", name="維修廠"); m = auth.merge_auth(json.loads(json.dumps(d))); eq("M14", "重開程式：機械廠帳號設定還在", (m["oem"]["enabled"], m["oem"]["user"], m["oem"]["name"]), (True, "wei", "維修廠"))
     e = engine(iv4=True); L = web(e); L.login(*VENDOR); L.post("/api/auth/temp_add", {"user": "tmp1", "pw": "abcd1234", "hours": 24}); t = (DT.now() + datetime.timedelta(hours=24)).strftime("%Y-%m-%d %H"); ck("M11", "臨時帳號事件：寫對到期時間", has(e, "新增臨時帳號 tmp1（24 小時，到 " + t), evs(e)[-1:]); f = e.orders.quick("甲", "一廠", "V1"); e.orders.add_customer("乙", ""); cid = next(c["id"] for c in e.orders.snapshot()["customers"] if c["name"] == "乙"); e.orders.select_customer(cid); eq("D02", "切換客戶事件", evs(e)[-1], "切換客戶：乙")
     n0 = len(e.rejector.pipe); e._add_missed(2); eq("G01", "漏觸發的紙也送去數捆，不然捆裡第幾張會差掉", (len(e.rejector.pipe) - n0, e.rejector.pipe[-1]), (2, e.rejector.pipe[-1])); e.auth.data["features"]["reject"]["use"] = False; n0 = len(e.rejector.pipe); e._add_missed(1); eq("G01", "剔除功能關掉就不數", len(e.rejector.pipe) - n0, 0); e.auth.data["features"]["reject"]["use"] = True
@@ -58,7 +58,8 @@ def w_two():
         def connect(s, *a, **k): cn[0] += 1; raise OSError("拒絕")
         open = connect
     lk = None
-    with contextlib.ExitStack() as st: o = iv4.Iv4Client; iv4.Iv4Client = Bad; st.callback(setattr, iv4, "Iv4Client", o); lk = iv4.Iv4Link(lambda: {"ip": "127.0.0.1", "port": 1}, lambda m, *a: ev.append(m)); lk.set_connected(True); time.sleep(5); ck("Q01", "IV4 連不上：每隔幾秒才重試，不會狂連", 1 <= cn[0] <= 5, cn[0]); lk.shutdown()
+    with contextlib.ExitStack() as st: o = iv4.Iv4Client; iv4.Iv4Client = Bad; st.callback(setattr, iv4, "Iv4Client", o); lk = iv4.Iv4Link(lambda: {"ip": "127.0.0.1", "port": 1}, lambda m, *a: ev.append(m)); lk.set_connected(True); time.sleep(5); ck("Q01", "IV4 連不上：每隔幾秒才重試，不會狂連", 2 <= cn[0] <= 3, cn[0]); lk.shutdown()
+    lk = iv4.Iv4Link(lambda: {"ip": "127.0.0.1", "port": IV_P}, lambda m, *a: ev.append(m)); lk._first_read = lambda c: None; lk._poll = lambda c: (_ for _ in ()).throw(OSError("斷線")); ev.clear(); lk.set_connected(True); time.sleep(5); n = sum("通訊失敗" in x for x in ev); ck("Q01", "IV4 通訊一直中斷：2 秒才重連一次，不會狂連", 2 <= n <= 3, ev[:4]); lk.shutdown()
     class Sk:
         def __init__(s): s.n = 0
         def recv(s, n): s.n += 1; return b"" if s.n > 2 else (b"RT,1,OK\r" if s.n == 1 else b"VI,IV4,1\r")
@@ -66,6 +67,10 @@ def w_two():
         def close(s): pass
         def settimeout(s, t): pass
     c = iv4.Iv4Client("x"); c.sock = Sk(); c.read_pending = lambda: None; X = []; c.on_extra = X.append; c.buf = b""; eq("Q01 F05", "指令回應前先收到判定：判定收下、指令照樣拿到回應", (c.cmd("VI"), len(X)), (["IV4", "1"], 1))
+
+def w_three():
+    """糊面學習、FTP、機台異常、讀取範圍、報告曲線、照片對位的計算"""
+    import sheetmap, ftpserver, shifts; ev = []
     F = flap.FlapLearner(tempfile.mkdtemp() + "/f.json", lambda m, *a: ev.append(m)); ev.clear(); out = [F.feed(v, i, "A", 10.0) for i, v in enumerate([0, 350, 351, 350, 349, 350])]; ck("R06", "量到穩定就學好並寫事件", F.ref == 350.0 and ev[-1:] == ["糊面長度學好了：350.0 mm"], (F.ref, ev, out)); o1 = [F.feed(400, 10 + i, "A", 10.0) for i in range(8)]; eq("R06", "長度變了：只提醒一次", sum(x is not None for x in o1), 1); [F.feed(350, 30 + i, "A", 10.0) for i in range(8)]; o2 = [F.feed(400, 50 + i, "A", 10.0) for i in range(8)]; eq("R06", "回到正常後又變：再提醒", sum(x is not None for x in o2), 1)
     H = types.SimpleNamespace; fh = ftpserver._Handler.__new__(ftpserver._Handler); rp = []; fh.reply = rp.append; fh.srv = H(cfg=H(passive_host=None), bind_host="127.0.0.1", on_event=lambda m: 0, on_file=lambda *a: G_.append(a)); G_ = []; fh.connection = H(getsockname=lambda: ("127.0.0.1", 21)); fh.client_address = ("127.0.0.1", 9); fh.pasv = None; fh.active = None; fh.cwd = "/"; fh._open_pasv(True); eq("F01", "資料埠只開在指定的網卡", fh.pasv.getsockname()[0], "127.0.0.1"); fh._close_pasv()
     for _ in range(2): D_ = [b"x", b""]; fh._data_conn = lambda: H(recv=lambda n: D_.pop(0), close=lambda: 0, settimeout=lambda t: 0); fh._store("STOU", ""); time.sleep(.005)
@@ -79,6 +84,6 @@ def w_two():
     sh = core.default_config()["shift"]; sh["list"][0]["end"] = "25:00"; ck("H04", "下班時間打錯會擋", any("第 1 班時間" in x for x in shifts.check_cfg(sh, {})), shifts.check_cfg(sh, {}))
 
 ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
-for f in (w_aoi, w_auth, w_core, w_files, w_misc, w_two):
+for f in (w_aoi, w_auth, w_core, w_files, w_misc, w_two, w_three):
     if not ONLY or f.__name__ in ONLY: section(f)
 sys.stdout.flush(); os._exit(done())
