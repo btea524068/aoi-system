@@ -35,7 +35,14 @@ async def main():
         shot("exe_01_start.png")
         check(b is not None, "EXE 視窗開起來了（%.0f 秒）" % (time.time() - t0))
         if not b: return
-        pg = b.contexts[0].pages[0]; err = []; pg.on("pageerror", lambda e: err.append(str(e))); pg.set_default_timeout(15000)
+        pg = None
+        for _ in range(60):      # 連線口比畫面早開，等畫面真的出現
+            pg = next((x for c_ in b.contexts for x in c_.pages if "127.0.0.1" in x.url), None)
+            if pg: break
+            await asyncio.sleep(.5)
+        check(pg is not None, "EXE 畫面出現（%.0f 秒）" % (time.time() - t0))
+        if not pg: return
+        err = []; pg.on("pageerror", lambda e: err.append(str(e))); pg.set_default_timeout(15000)
         await pg.wait_for_selector("#verTop", state="attached"); await pg.wait_for_timeout(2500)
         await pg.evaluate("fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:'siong',password:'siongtech106'})})")
         await pg.reload(); await pg.wait_for_timeout(4000)
@@ -66,6 +73,18 @@ async def main():
 try: asyncio.run(main())
 except Exception: BAD.append("例外"); traceback.print_exc()
 check(app.poll() is None, "EXE 沒有自己關掉")
+# 同一台電腦把 EXE 打開兩次：第二支要自動換網頁埠，兩支都活著
+W2 = tempfile.mkdtemp(); app2 = subprocess.Popen([EXE], env=dict(os.environ, AOI_DATA=W2)); L2 = os.path.join(W2, "logger.log"); t2 = ""
+for _ in range(60):
+    t2 = open(L2, encoding="utf-8", errors="replace").read() if os.path.exists(L2) else ""
+    if "啟動，網頁 Port" in t2: break
+    time.sleep(1)
+time.sleep(5); shot("exe_90_second.png")
+import re, urllib.request
+pt = [int(x) for x in re.findall("啟動，網頁 Port (\\d+)", t2)]; check(pt and pt[0] != 8080, "EXE 打開兩次：第二支自動換埠 %s" % pt)
+check(app.poll() is None and app2.poll() is None, "兩支都沒有關掉")
+for q in [8080] + pt: check(b"</html>" in urllib.request.urlopen("http://127.0.0.1:%d/" % q, timeout=10).read(), "Port %d 畫面開得起來" % q)
+subprocess.run(["taskkill", "/F", "/T", "/PID", str(app2.pid)], capture_output=True)
 log = os.path.join(W, "logger.log"); txt = open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else ""
 check("漏觸發／對位重來" not in txt and "重新對位" not in txt, "照片都對到自己的紙，沒有誤報漏觸發"); check("Traceback" not in txt, "記錄檔沒有程式錯誤"); print(txt[-1500:])
 subprocess.run(["taskkill", "/F", "/T", "/PID", str(app.pid)], capture_output=True); sim.kill()

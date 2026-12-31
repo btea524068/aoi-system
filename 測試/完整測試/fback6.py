@@ -93,6 +93,17 @@ def w_name():
     b = e.aoi.start_batch("測試"); e.aoi.on_mapped({"no": 1, "flags": 0, "why": None, "results": [{"judge": "NG", "tools": {}, "values": [], "no": 1}]}); e.aoi.on_file("x/" + "IV4_00001_003_NG_20261231_165006.jpg", b"1"); d = os.path.join(e.aoi.root(), b); ph = [x for x in os.listdir(d) if x.endswith(".jpg")]; rp = e.make_report(b); rp = rp if isinstance(rp, str) else e.last_report
     mx = max(len(os.path.join("C:\\AOI生產優化系統\\資料\\AOI影像", b, x)) for x in ph); rl = len("C:\\AOI生產優化系統\\資料\\" + os.path.relpath(rp, e.base)) + 4; ck("F03 K02", "照片、報告的完整路徑在 Windows 260 字以內", len(ph) == 1 and mx < 200 and rl < 240 and os.path.exists(rp), (b, ph, mx, rl)); stop(e)
 
+def w_miss():
+    """改壞測試第 4 批沒抓到的地方"""
+    e = engine(conn=False); a = e.aoi; a.cache.clear(); a.cache_bytes = 0; [a._cache_put("p%d" % i, b"x" * 25 * 1024 * 1024) for i in range(3)]; eq("F20", "照片快取超過 60 MB：丟掉最舊的，記憶體不會一直長", (list(a.cache), a.cache_bytes), (["p1", "p2"], 50 * 1024 * 1024)); a._cache_put("大", b"x" * 61 * 1024 * 1024); eq("F20", "一張就超過 60 MB：至少留最新這張", list(a.cache), ["大"])
+    wr = []; P_ = {"type": "uint16", "decimals": 2, "plc": "aoi", "space": "D", "addr": 420, "device": "D420", "wo": "low_first"}; ol, ow = e.cc.lsgain, e._write_value; e.cc.lsgain = P_; e._write_value = lambda p, v: wr.append((p["device"], v)); od = e.data
+    try: e.lsgain_write(1.05)
+    except Exception as x: wr.append(repr(x))
+    e.cc.lsgain, e._write_value = ol, ow; eq("R04", "線速度校正係數用整數軟元件、2 位小數：1.05 寫進 PLC 是 105", wr[:1], [("D420", 105)])
+    e.want_connected = False; n = len(e.events); ck("B14", "離線時按按鈕：不寫，並寫事件說明", e._queue(("x",)) is False and has(e, "離線中，無法寫入 PLC"), evs(e)[-2:])
+    f = os.path.join(e.output_dir(), "舊.csv"); os.makedirs(e.output_dir(), exist_ok=True); open(f, "w").write("1"); eq("P04", "改名沒打副檔名：回報實際的新檔名", e.fm.rename("rec", "舊.csv", "新"), "新.csv")
+    import main as M_; api = M_.Api(e); api._dialog = lambda *a_, **k: os.path.join(e.base, "NG另存"); e.aoi.ng_csv_bytes = lambda x: (b"a", "批"); eq("F17", "視窗匯出 NG 分析：回報存到哪裡", api.save_ng_csv(""), os.path.join(e.base, "NG另存.csv")); stop(e)
+
 def w_trace():
     """固定劇本，每一步跟標準答案比（標準答案逐項看過才存）；糊箱機另外用隨機模擬對真正的答案"""
     import importlib.util, random
@@ -117,6 +128,6 @@ def w_trace():
         r = [sim(s, size, road, poll, start=start) for s in range(5)]; ck("G04 G05", "模擬 1.5 萬張：每捆 %d 張、路上 %d 張、每次讀隔 1～%d 張、從第 %d 張開始：捆號、張數、NG 第幾張全對" % (size, road, poll, start), all(x[0] > 50 and not x[1] and x[2] <= 1 for x in r), r)
 
 ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
-for f in (w_aoi, w_auth, w_core, w_files, w_misc, w_two, w_three, w_name, w_trace):
+for f in (w_aoi, w_auth, w_core, w_files, w_misc, w_two, w_three, w_name, w_miss, w_trace):
     if not ONLY or f.__name__ in ONLY: section(f)
 sys.stdout.flush(); os._exit(done())
