@@ -14,6 +14,16 @@ import time
 KEEP = 50000      # 一直寫不進去時最多留幾列
 
 
+def replace(tmp, path):
+    """新檔換掉舊檔。Windows 上舊檔剛好被別的程式讀著（防毒、備份、Excel）會被拒絕，等一下再試，最多約 1 秒"""
+    for _ in range(20):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:
+            time.sleep(0.05)
+    os.replace(tmp, path)
+
+
 def keep_broken(path):
     """檔案讀不出來：先把原檔另存一份，之後存檔才不會把原本的資料蓋掉。回傳給事件紀錄用的說明"""
     b, x = os.path.splitext(path)

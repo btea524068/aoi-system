@@ -91,7 +91,7 @@ class DowntimeTracker:
                 if r.get("end"):
                     w.writerow([r["id"], r["start"], r["end"], r["secs"], r["reason"] or "未填原因",
                                 r.get("customer", ""), r.get("factory", ""), r.get("version", "")])
-        os.replace(tmp, p)
+        reclog.replace(tmp, p)
 
     def feed(self, speed, running, now, order=None, auto_reason=None):
         """每次讀 PLC 呼叫。running = 採集中；speed = 線速度（None = 讀不到）

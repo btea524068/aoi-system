@@ -12,6 +12,8 @@ import os
 import threading
 import time
 
+import reclog
+
 ITEMS = [("qty", "數量與 NG 率"), ("speed", "車速曲線"), ("speed_set", "設定 vs 實際車速"),
          ("photos", "NG 照片"), ("downtime", "停機紀錄"), ("spc", "SPC 圖")]
 MAX_PHOTOS = 24
@@ -302,5 +304,5 @@ def write_report(folder, info, html_text):
     tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(html_text)
-    os.replace(tmp, p)
+    reclog.replace(tmp, p)
     return p

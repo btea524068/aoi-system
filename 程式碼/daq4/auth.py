@@ -220,7 +220,7 @@ class Auth:
         try:
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(d, f, ensure_ascii=False, indent=2)
-            os.replace(tmp, self.path)
+            reclog.replace(tmp, self.path)
         except OSError:
             pass
 

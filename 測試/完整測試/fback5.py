@@ -83,7 +83,7 @@ def q_iv4():
         def close(s): raise OSError("x")
         def settimeout(s, t): pass
         def setblocking(s, t): pass
-    c = iv4.Iv4Client("x"); raises("Q01", "還沒連線就下指令", lambda: c.cmd("VI"), "尚未連線"); c.sock = S(b""); raises("Q01", "IV4 中途斷線", c._line, "已中斷"); c.read_pending = lambda: None; got = []; c.on_extra = got.append; c.timeout = 0; c.sock = S(b"RT,1,OK\r", b"RT,2,NG\r", b"RT,3,OK\r"); c.buf = b""; time.sleep(.01); raises("Q01", "只收到判定、等不到指令回應：逾時，判定照樣收下", lambda: c.cmd("VI"), "等不到"); ck("Q01 F05", "中間夾的判定有交出去", got and got[0].startswith("RT,1"), got); c.close(); eq("Q01", "關閉出錯不會當掉", c.sock, None); eq("Q02", "回傳不是數字", iv4._int("abc", -1), -1)
+    c = iv4.Iv4Client("x"); raises("Q01", "還沒連線就下指令", lambda: c.cmd("VI"), "尚未連線"); c.sock = S(b""); raises("Q01", "IV4 中途斷線", c._line, "已中斷"); c.read_pending = lambda: None; got = []; c.on_extra = got.append; c.timeout = -1; c.sock = S(b"RT,1,OK\r", b"RT,2,NG\r", b"RT,3,OK\r"); c.buf = b""; time.sleep(.01); raises("Q01", "只收到判定、等不到指令回應：逾時，判定照樣收下", lambda: c.cmd("VI"), "等不到"); ck("Q01 F05", "中間夾的判定有交出去", got and got[0].startswith("RT,1"), got); c.close(); eq("Q01", "關閉出錯不會當掉", c.sock, None); eq("Q02", "回傳不是數字", iv4._int("abc", -1), -1)
     class F:
         """指令 → 回應；沒列的回錯誤"""
         def __init__(s, **k): s.k = k; s.log = []
@@ -436,13 +436,13 @@ def z_rest():
     W_ = types.SimpleNamespace(kernel32=K, shell32=Fn(), user32=Fn()); w = tempfile.mkdtemp(); f = w + "/a.txt"; open(f, "w").write("1")
     old = getattr(ctypes, "windll", None); ctypes.windll = W_; byref = ctypes.byref
     try:
-        if sys.platform != "win32":
+        if True:
             files_recycle = files._send_to_recycle_windows
             with patch(sys, "platform", "win32"):
                 ck("P04", "Windows 資源回收筒：檔案還在就算失敗", files_recycle(f) is False and "回收筒" in log, log); os.remove(f); ck("P04", "Windows 資源回收筒：成功", files_recycle(f) is True, "")
                 del W_.shell32; ck("P04", "資源回收筒叫不動：回失敗（改放軟體自己的回收筒）", files_recycle(f) is False, ""); du = shutil.disk_usage
-                with patch(files.shutil, "disk_usage", lambda p: bang(OSError("沒插"))() if p[0] == "E" else types.SimpleNamespace(free=5)): tst = os.environ.pop("DAQ_EXPORT_TEST_DIR", None); r = files.usb_drives(); eq("P10", "隨身碟清單：只列卸除式、沒插的略過", [x["path"] for x in r], ["D:\\"])
-                W_.kernel32 = None; eq("P10", "Windows 查不到磁碟：回空清單", files.usb_drives(), [])
+                with patch(files.shutil, "disk_usage", lambda p: bang(OSError("沒插"))() if p[0] == "E" else types.SimpleNamespace(free=5)): tst = os.environ.pop("DAQ_EXPORT_TEST_DIR", None); r = files.usb_drives(); eq("P08", "隨身碟清單：只列卸除式、沒插的略過", [x["path"] for x in r], ["D:\\"])
+                W_.kernel32 = None; eq("P08", "Windows 查不到磁碟：回空清單", files.usb_drives(), [])
                 main_mod.message_box("字", "標題") if main_mod.message_box.__code__.co_argcount >= 2 else main_mod.message_box("字"); ck("A02", "Windows 用訊息視窗", any("字" in str(x) for x in log), log); W_.user32 = None; b_ = io.StringIO()
                 with contextlib.redirect_stdout(b_): main_mod.message_box("字2")
                 ck("A02", "訊息視窗叫不動：改印文字", "字2" in b_.getvalue(), b_.getvalue())
@@ -451,15 +451,40 @@ def z_rest():
                 eq("K04", "轉 PDF 不會跳黑視窗、降低優先權", kw[0].get("creationflags"), 0x00004000 | 0x08000000)
     finally:
         if old is None: del ctypes.windll
+        else: ctypes.windll = old
+    with patch(sys, "platform", "linux"):      # 不是 Windows 的那一邊，在 Windows 上也跑一次
+        b_ = io.StringIO()
+        with contextlib.redirect_stdout(b_): main_mod.message_box("文字提示")
+        ck("A02", "沒有訊息視窗的系統：印文字", "文字提示" in b_.getvalue(), b_.getvalue()); tst = os.environ.pop("DAQ_EXPORT_TEST_DIR", None); eq("P08", "沒有隨身碟功能的系統：空清單", files.usb_drives(), []); (tst and os.environ.__setitem__("DAQ_EXPORT_TEST_DIR", tst))
+        e = engine(conn=False, iv4=False); fm = e.fm; r_ = e.output_dir(); os.makedirs(r_ + "/子", exist_ok=True); open(r_ + "/刪.csv", "w").write("1"); fm.delete("rec", ["刪.csv"]); bn = os.path.join(r_, files.RECYCLE_DIR); ck("P04", "資源回收筒不能用：改放軟體自己的回收筒，清單和資料夾樹都不列出來", len(os.listdir(bn)) == 1 and files.RECYCLE_DIR not in str(fm.listdir("rec")) + str(fm.tree("rec")) and "子" in str(fm.tree("rec")), (os.listdir(bn), str(fm.tree("rec"))[:200])); stop(e)
+    ev_ = {k: os.environ.pop(k) for k in list(os.environ) if k.upper() in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA")}; x_ = report.html_to_pdf(w + "/r.html"); os.environ.update(ev_); ck("K04", "電腦沒有 Edge：講原因", x_[0] is False and "Edge" in x_[1], x_)
+    n_ = [0]; rp = os.replace; p_ = w + "/換.json"
+    def busy(a, b): n_[0] += 1; return rp(a, b) if n_[0] > 3 else bang(PermissionError(5, "被讀取中"))()
+    open(p_ + ".tmp", "w").write("新"); open(p_, "w").write("舊")
+    with patch(os, "replace", busy): reclog.replace(p_ + ".tmp", p_)
+    ck("N03", "存檔時檔案剛好被別的程式讀著：等一下再存，存得進去", n_[0] == 4 and open(p_).read() == "新", n_)
+    with patch(os, "replace", bang(PermissionError(5, "一直被占用"))): raises("N03", "一直被占用：約 1 秒後回報錯誤，不會卡住", lambda: reclog.replace(p_ + ".tmp", p_), "占用")
+    e = engine(conn=False, iv4=False); go = [1]
+    def rd():
+        while go: open(e.cfg_path, "rb").read(); time.sleep(.001)
+    t_ = threading.Thread(target=rd, daemon=True); t_.start(); bad = []
+    for i in range(150):
+        try: setc(e, lambda c: c["file"].update(prefix="存%d" % i))
+        except Exception as x: bad.append(repr(x)[:120])
+    go.clear(); t_.join(5); ck("N03", "設定檔一直有人在讀，同時存 150 次：全部存進去", not bad and json.load(open(e.cfg_path, encoding="utf-8"))["file"]["prefix"] == "存149", (len(bad), bad[:2])); stop(e)
+    lk = plcnet.TcpLink.open
+    with patch(plcnet.TcpLink, "open", bang(ConnectionResetError("x"))): ck("B15", "還在接就被切斷", "還沒送資料" in plcnet.test_connect({"id": "a", "name": "A", "model": "fx5", "proto": "slmp", "ip": "127.0.0.1", "port": 1}, .3)[1], "")
     e = engine(conn=False, iv4=False); api = main_mod.Api(e) if hasattr(main_mod, "Api") else next(v for k, v in vars(main_mod).items() if isinstance(v, type) and hasattr(v, "export_tags"))(e); api._dialog = lambda *a, **k: w + "/點位表"; r = api.export_tags(json.dumps(e.cfg["tags"])); eq("N07", "主程式視窗匯出沒打副檔名：自動補 .csv", os.path.exists(w + "/點位表.csv"), True); op = []; had = getattr(os, "startfile", None); os.startfile = op.append; api.open_folder(); (setattr(os, "startfile", had) if had else delattr(os, "startfile")); eq("C15", "開資料夾：叫檔案總管打開記錄資料夾", op, [e.output_dir()])
     ex = []; mp = os.path.join(SRC, "main.py") if os.path.exists(os.path.join(SRC, "main.py")) else None
     if mp:
-        keep = os._exit; os._exit = ex.append; oa = core.app_dir; core.app_dir = lambda: w; sl = main_mod.core.Engine; core.Engine = bang(RuntimeError("啟動就壞")); b_ = io.StringIO()
+        ow = getattr(ctypes, "windll", None); b_ = io.StringIO()
+        if ow is not None: ctypes.windll = types.SimpleNamespace(user32=types.SimpleNamespace(MessageBoxW=lambda *a: b_.write(str(a[1]))), kernel32=ow.kernel32, shell32=ow.shell32)
+        keep = os._exit; os._exit = ex.append; oa = core.app_dir; core.app_dir = lambda: w; sl = main_mod.core.Engine; core.Engine = bang(RuntimeError("啟動就壞"))
         try:
             with contextlib.redirect_stdout(b_), contextlib.redirect_stderr(b_): runpy.run_path(mp, run_name="__main__")
             core.app_dir = lambda: w + "/沒有這個資料夾"
             with contextlib.redirect_stdout(b_), contextlib.redirect_stderr(b_): runpy.run_path(mp, run_name="__main__")
-        finally: os._exit = keep; core.app_dir = oa; core.Engine = sl
+        finally: os._exit = keep; core.app_dir = oa; core.Engine = sl; (setattr(ctypes, "windll", ow) if ow is not None else None)
         ck("A02", "程式一開就壞：寫進 logger.log、跳訊息、回傳錯誤碼；連紀錄都寫不了也會跳訊息", ex == [1, 1] and "啟動就壞" in open(w + "/logger.log", encoding="utf-8").read() and b_.getvalue().count("啟動就壞") >= 2, (ex, b_.getvalue()[-200:]))
     # 存檔寫不進去
     sh = e.shifts; sh.switch("早班", True); sh.st["since"] = "壞"

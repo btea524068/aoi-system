@@ -1160,6 +1160,7 @@ def _try(fn):
 
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"  # Windows 設了會讓兩支程式搶同一個 Port，不會自動換下一個
 
     def handle_error(self, request, client_address):
         # 瀏覽器關閉、網路中斷造成的連線重置不是錯誤，不需要印出

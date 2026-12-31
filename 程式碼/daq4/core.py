@@ -1698,7 +1698,7 @@ class Engine:
         tmp = self.factory_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.factory_path)
+        reclog.replace(tmp, self.factory_path)
         self.event("儲存目前設定為出廠值（%s）" % (who or "—"), "設定")
         return d["time"]
 
@@ -1748,7 +1748,7 @@ class Engine:
         tmp = fp + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, fp)
+        reclog.replace(tmp, fp)
         self.event("匯出設定：%s%s" % (os.path.basename(fp), "（%s）" % who if who else ""), "設定")
         return os.path.basename(fp)
 
@@ -1779,7 +1779,7 @@ class Engine:
             tmp = self.factory_path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(d["factory"], f, ensure_ascii=False, indent=1)
-            os.replace(tmp, self.factory_path)
+            reclog.replace(tmp, self.factory_path)
         if isinstance(d.get("auth"), dict):
             self.auth.restore_factory(d["auth"], why="匯入設定")
         self.event("匯入設定：%s（v%s，%s）%s；匯入前的設定已備份為 %s" % (
@@ -1915,7 +1915,7 @@ class Engine:
         tmp = self.cfg_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cfg, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, self.cfg_path)
+        reclog.replace(tmp, self.cfg_path)
 
     def get_config(self):
         with self.lock:

@@ -313,7 +313,7 @@ class OrderBook:
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.data, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, self.path)
+        reclog.replace(tmp, self.path)
         self.version += 1
 
     # ---- 尋找
@@ -492,7 +492,7 @@ class OrderBook:
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(d, f, ensure_ascii=False, indent=2)
-            os.replace(tmp, self.path)
+            reclog.replace(tmp, self.path)
             self.data = self._empty()
             self._load()
             self._save()

@@ -1317,7 +1317,7 @@
   }
   function devUsing(pid) { var n = 0; $$('input[data-devok]').forEach(function (i) { if (i.previousElementSibling.value === pid && i.value.trim()) n++; }); (S.form.tags || []).forEach(function (t) { if (splitDev(t.device)[0] === pid) n++; }); return n; }
   function plcTest(p, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = '測試中…'; }
+    if (btn) { btn.disabled = true; btn.textContent = '測試中…'; } else $('#pdErr').textContent = '測試中…';
     post('/api/plc/test', { plc: p }).then(function (r) {
       if (btn) { btn.disabled = false; btn.textContent = '測試連線'; }
       var pe = !btn && $('#pdErr'); if (r && pe) pe.textContent = r.ok ? '' : r.msg || r.error;

@@ -18,6 +18,8 @@ import json
 import os
 import threading
 
+import reclog
+
 FIELDS = ("sheets", "ok", "ng", "unchecked", "miss", "stop_s", "plan_stop_s", "photos")
 
 
@@ -163,7 +165,7 @@ class Shifts:
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self.st, f, ensure_ascii=False)
-            os.replace(tmp, self.path)
+            reclog.replace(tmp, self.path)
         except OSError:
             pass
 

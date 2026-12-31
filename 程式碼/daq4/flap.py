@@ -8,8 +8,9 @@ PLC 每張紙用光電量糊面長度（EabGlueLen，D300）。這裡取連續 5
 沒換版號、卻連續 5 次都是另一個長度 → 提醒一次（換單忘了按，或開槽真的壞了，由人判斷）。
 """
 import json
-import os
 import threading
+
+import reclog
 
 N = 5
 
@@ -32,7 +33,7 @@ class FlapLearner:
         try:
             with open(self.path + ".tmp", "w", encoding="utf-8") as f:
                 json.dump({"key": self.key, "ref": self.ref}, f, ensure_ascii=False)
-            os.replace(self.path + ".tmp", self.path)
+            reclog.replace(self.path + ".tmp", self.path)
         except OSError:
             pass
 

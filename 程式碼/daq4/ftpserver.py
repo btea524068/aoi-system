@@ -287,8 +287,7 @@ class FtpServer:
             self.sessions += 1 if opened else -1
 
     def start(self):
-        if os.name != "nt":
-            _TCPServer.allow_reuse_address = True
+        _TCPServer.allow_reuse_address = os.name != "nt"
         self.srv = _TCPServer((self.bind_host, self.port), _Handler)
         self.srv.owner = self
         self.thread = threading.Thread(target=self.srv.serve_forever, kwargs={"poll_interval": 0.3},

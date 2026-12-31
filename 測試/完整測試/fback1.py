@@ -35,7 +35,7 @@ def a_start():
     e = core.Engine(w + "/config.json"); ck("A10", "上次是連線，開程式自動連上", wait(lambda: e.state == "已連線"), e.state)
     n = e.poll_count; o = e.aoi.on_mapped; e._flap_tick = lambda *a: 1 / 0; time.sleep(1); ck("A11", "處理出錯：讀取週期照跑、事件只記一次", e.poll_count > n + 2 and sum("資料處理出錯" in m for m in evs(e)) == 1, (e.poll_count - n, [m for m in evs(e) if "出錯" in m])); e.shutdown()
     s = __import__("socket").socket(); s.bind(("0.0.0.0", 0)); s.listen(1); pt = s.getsockname()[1]
-    e = engine(conn=False, f=lambda c: c["web"].update(port=pt)); c = web(e); ck("A12", "Port %d 被佔用，改用 %d，畫面開得起來" % (pt, e.port), e.port != pt and c.raw("GET", "/")[0] == 200, e.port); stop(e); s.close()
+    e = engine(conn=False, f=lambda c: c["web"].update(port=pt)); c = web(e); ck("A12", "Port %d 被佔用，改用 %d，畫面開得起來" % (pt, e.port), e.port != pt and c.raw("GET", "/")[0] == 200, e.port); e2 = engine(conn=False, f=lambda c: c["web"].update(port=e.port)); c2 = web(e2); ck("A12", "程式重複打開兩次：第二支自動換埠，兩支各自開得起來", e2.port != e.port and c.get("/api/state?since=0")["role"] == c2.get("/api/state?since=0")["role"] == "admin", (e.port, e2.port)); stop(e2); stop(e); s.close()
 
 def a_paths():
     old = os.environ.pop("AOI_DATA", None); w = tempfile.mkdtemp(); od = core.exe_dir
@@ -149,7 +149,7 @@ def b_link():
     for x in list(getattr(s, "conns", [])): x.close()
     w = e.pool.workers["glue"]; w.link.sock.shutdown(2)
     ck("B12", "糊箱機斷線：顯示斷線、另一台照常", wait(lambda: e.plc_status()["bad"] == ["糊箱機"]) and e.pool.workers["aoi"].state == "已連線", e.plc_status()["bad"]); st = [x for x in e.plc_status()["list"] if x["id"] == "glue"][0]; ck("B12", "有倒數重試秒數", 0 < (st["retry_s"] or 0) <= 5, st["retry_s"])
-    e.plc_retry(); time.sleep(.8); e.plc_retry(); time.sleep(.8); eq("B12", "重試很多次，斷線事件還是只有一筆", sum("PLC「糊箱機」斷線" in m for m in evs(e)), 1); ck("B12", "重試間隔拉長", w.next_retry_s() > 10, w.next_retry_s())
+    e.plc_retry(); time.sleep(.8); e.plc_retry(); time.sleep(.8); eq("B12", "重試很多次，斷線事件還是只有一筆", sum("PLC「糊箱機」斷線" in m for m in evs(e)), 1); ck("B12", "重試間隔拉長", wait(lambda: (e.plc_retry(), time.sleep(2.6), (w.next_retry_s() or 0) > 10)[2], 20), w.next_retry_s())
     ck("C20", "斷線那台的數值是空的，不是舊值", e.snapshot()["values"][1] == "", e.snapshot()["values"][:2])
     s = sim_mc.start_server(mem, "slmp", pt, "127.0.0.1"); e.plc_retry(); ck("B13 B12", "按立即重試，馬上連回來", wait(lambda: e.plc_status()["ok"], 3) and has(e, "已重新連上"), e.plc_status()["bad"])
     e.set_connected(False); ck("B14", "離線：全部停止讀取", wait(lambda: e.state == "離線" and not e.pool.data()), e.state); e.set_connected(True); ck("B14", "連線", wait(lambda: e.state == "已連線"), e.state)

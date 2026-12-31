@@ -20,6 +20,8 @@ import threading
 import datetime
 import collections
 
+import reclog
+
 PHOTO_EXT = (".jpg", ".jpeg", ".bmp", ".png", ".iv4p")
 VIEW_EXT = (".jpg", ".jpeg", ".bmp", ".png")
 CTYPE = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".bmp": "image/bmp", ".png": "image/png"}
@@ -203,7 +205,7 @@ class AoiManager:
             tmp = self.state_path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=1)
-            os.replace(tmp, self.state_path)
+            reclog.replace(tmp, self.state_path)
             self.state_dirty = False
             self.state_saved = time.time()
         except OSError:
