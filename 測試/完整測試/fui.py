@@ -5,7 +5,7 @@ from fenv import *
 import flib
 import sim_plc, notify, report, auth as auth_mod
 from playwright.sync_api import sync_playwright
-CH = os.environ.get("CHROME", "/usr/bin/google-chrome"); HITS = {}; COV = {}; RNG = []; FNS = set(); JSRC = open(os.path.join(D, "ui", "app.js"), encoding="utf-8", newline="").read(); ERR = []; USB = tempfile.mkdtemp(); os.environ["DAQ_EXPORT_TEST_DIR"] = USB
+CH = os.environ.get("CHROME", "/usr/bin/google-chrome"); HITS = {}; COV = {}; RNG = []; FNS = set(); JSRC = open(os.path.join(D, "ui", "app.js"), encoding="utf-8", newline="").read(); JSRC = "0" * (len(JSRC.encode("utf-16-le")) // 2); ERR = []; USB = tempfile.mkdtemp(); os.environ["DAQ_EXPORT_TEST_DIR"] = USB
 def rd(p): return list(csv.reader(open(p, encoding="utf-8-sig", newline="")))
 # 模擬機台：照真的 PLC 行為跑（開始檢查才出紙）
 sim_plc.AOI, sim_plc.GLUE = A, G; W = tempfile.mkdtemp(prefix="aoiui_"); FT = free()
@@ -21,7 +21,7 @@ E.orders.quick("甲公司", "一廠", "V001", "首單", 800); E.orders.quick("�
 for k in range(40): E.orders.add_version(FID, "W%03d" % k, "")
 SENT = []; E.notifier.sender = lambda ch, cf, t: SENT.append((ch, t))
 REC = """(()=>{const skip=['data-pw','data-devok','data-lock','data-user','data-sig','data-touched'];
-const h=t=>ev=>{let e=ev.target;for(let i=0;e&&e.getAttribute&&i<4;i++,e=e.parentElement){if(!window.__hit)return;if(e.id)window.__hit(t+'|#'+e.id);for(const a of e.attributes)if(a.name.startsWith('data-')&&!skip.includes(a.name))window.__hit(t+'|'+a.name+'='+a.value);if(/^(BUTTON|A|INPUT|SELECT|TR|SECTION)$/.test(e.tagName))break}};document.addEventListener('click',h('click'),true);document.addEventListener('change',h('change'),true);document.addEventListener('input',h('input'),true);document.addEventListener('scroll',h('scroll'),true)})()"""
+const h=t=>ev=>{let e=ev.target;for(let i=0;e&&e.getAttribute&&i<4;i++,e=e.parentElement){if(!window.__hit)return;if(e.id)window.__hit(t+'|#'+e.id);for(const a of e.attributes)if(a.name.startsWith('data-')&&!skip.includes(a.name))window.__hit(t+'|'+a.name+'='+a.value);if(/^(BUTTON|A|INPUT|SELECT|TR|SECTION)$/.test(e.tagName))break}};document.addEventListener('click',h('click'),true);document.addEventListener('change',h('change'),true);document.addEventListener('input',h('input'),true);document.addEventListener('scroll',h('scroll'),true);addEventListener('unhandledrejection',e=>{const r=e.reason;if(!r||r.name!=='Error')setTimeout(()=>{throw r instanceof Error?r:new Error('未處理 '+r)},0)})})()"""
 CLIP = """()=>{const o=[];for(const e of document.querySelectorAll('body *')){if(!e.offsetParent||e.closest('select,option,svg,.log,.rawbox,.fmimg,.wthumb'))continue;const c=getComputedStyle(e);if(e.tagName==='INPUT'||!e.clientWidth||e.clientWidth<8)continue;const t=(e.id||e.className)+' '+e.textContent.trim().slice(0,30);
 if((c.overflowX==='hidden'||c.overflowX==='clip')&&e.scrollWidth>e.clientWidth+1&&c.textOverflow!=='ellipsis')o.push('左右被切 '+t);if(/BUTTON|TD|TH/.test(e.tagName)&&c.overflowX==='visible'&&e.scrollWidth>e.clientWidth+2)o.push('左右凸出 '+t);if(e.tagName==='BUTTON'&&e.scrollHeight>e.clientHeight+2)o.push('上下凸出 '+t)}
 for(const i of document.querySelectorAll('input[type=text],input:not([type]),input.num')){if(!i.offsetParent||!i.value||i.type!=='text')continue;const s=getComputedStyle(i),m=document.createElement('canvas').getContext('2d');m.font=s.font;const w=m.measureText(i.value).width+parseFloat(s.paddingLeft)+parseFloat(s.paddingRight)+2;if(w>i.offsetWidth+1&&/^[-\\d.,:]+$/.test(i.value))o.push('數字欄太窄 '+(i.id||i.dataset.k||i.className)+' '+i.value)}
@@ -285,6 +285,7 @@ def u_misc(br, u):
     p = u.p; s = [x for x in E.auth.sessions.values() if x.user == "siong" and x.local]; C.login("siong", VPW()); C.post("/api/auth/save", {"autologout": {"enabled": True, "minutes": 1}}); u.go("set", "pub", 700); [setattr(x, "last", x.last - 100) for x in E.auth.sessions.values()]; ck("M03", "閒置太久：自動登出並離開設定頁", wait(lambda: u.t("#userChip") == "未登入", 5) and not u.vis("#pg-set-pub"), u.t("#userChip"))
     ck("T01", "整個測試過程沒有程式錯誤（JS）", not ERR, ERR[:5]); C.login("siong", VPW()); C.post("/api/auth/save", {"autologout": {"enabled": False, "minutes": 10}}); u.login("siong", VPW()); u.go("mon", "chart"); u.click("#btnStart", 1500); done_ = threading.Event(); E.app.quit_cb = done_.set; u.click("#btnQuit"); u.ok("取消"); ck("A05", "取消就不結束", not done_.is_set(), ""); u.click("#btnQuit"); u.cov(); u.ok(ms=1500); ck("A05", "結束程式：畫面顯示可以關閉", done_.is_set() and "程式已結束" in p.inner_text("body"), p.inner_text("body")[:60], u.shot("56_結束程式")); n = E.rec_name; stopev.set(); E.shutdown(); ck("A05", "記錄中的檔案自動存檔", E.last_saved and E.last_saved["name"] == n, E.last_saved)
 
+EXTRA_UI = globals().get("EXTRA_UI", ())
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path=CH, args=["--no-sandbox"]); U = UI(br)
     def S(f, *a): f2 = lambda: f(*a); f2.__name__ = f.__name__; n = len(flib.BAD); section(f2); (recover(U) if len(flib.BAD) > n and "例外" in flib.BAD[-1][1] and f not in (u_misc, u_remote) else None)
@@ -295,7 +296,8 @@ with sync_playwright() as pw:
     if not ONLY or "u_pages" in ONLY: S(u_pages, br, U)
     if not ONLY or "u_remote" in ONLY: S(u_remote, br)
     if not ONLY or "u_misc" in ONLY: S(u_misc, br, U)
+    for f in EXTRA_UI: S(f, br, U)
     try: U.cov()
     except Exception as x: print("cov", x)
-json.dump({"hits": HITS, "cov": COV, "err": ERR, "js": "".join(map(str, RNG))}, open(os.path.join(OUT, "ui_hits.json"), "w", encoding="utf-8"), ensure_ascii=False)
+json.dump({"hits": HITS, "cov": COV, "err": ERR, "js": "".join(map(str, RNG))}, open(os.path.join(OUT, "ui_hits%s.json" % os.environ.get("UTAG", "")), "w", encoding="utf-8"), ensure_ascii=False)
 sys.stdout.flush(); os._exit(done())

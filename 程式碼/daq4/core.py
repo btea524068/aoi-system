@@ -220,6 +220,29 @@ def active_plcs(cfg):
     return [p if p.get("id") == own else dict(p, enabled=False) for p in cfg.get("plcs") or []]
 
 
+LIST_OF_DICT = {"tags", "alarm.list", "alarm.resets", "spc.limits"}     # 預設是空的清單，但每一筆都要是一組欄位
+
+
+def shape_errors(v, d, path=""):
+    """設定內容的結構跟預設值對不起來（手改檔案、匯入別的檔）：回傳是哪幾格。數值對不對另外檢查"""
+    if isinstance(d, dict):
+        if not isinstance(v, dict):
+            return [path or "整份設定"]
+        return [e for k in v if k in d for e in shape_errors(v[k], d[k], (path + "." if path else "") + k)]
+    if isinstance(d, list):
+        if not isinstance(v, list):
+            return [path]
+        out, row = [], path in LIST_OF_DICT or bool(d and isinstance(d[0], dict))
+        for i, x in enumerate(v):
+            name = "%s 第 %d 筆" % (path, i + 1)
+            if isinstance(x, dict) != row or isinstance(x, list):
+                out.append(name)
+            elif row:
+                out += ["%s 的 %s" % (name, k) for k, y in x.items() if isinstance(y, dict) or isinstance(y, list) != (k == "tools")]
+        return out
+    return [path] if isinstance(v, (dict, list)) else []
+
+
 def merge_config(loaded, notes=None):
     base = default_config()
     for k, v in (loaded or {}).items():
@@ -405,6 +428,9 @@ def migrate_v43(raw, cfg):
 
 class ConfigError(Exception):
     def __init__(self, errors):
+        # Python 自己的英文說明換成看得懂的
+        errors = [re.sub(r"(?:could not convert string to float|invalid literal for int\(\) with base \d+): '?(.*?)'?$", r"「\1」不是數字", e) for e in errors]
+        errors = [re.sub(r"(?:int|float)\(\) argument must be .*$", "要填數字", e).replace("「」不是數字", "要填數字") for e in errors]
         super().__init__("；".join(errors))
         self.errors = errors
 
@@ -475,6 +501,19 @@ def _point(book, text, typ, label, decimals=0, scale=1.0, name="", write=False):
         raise ValueError(str(e))
     p["scale"] = float(scale)
     return p
+
+
+def check_backup(bk):
+    out = []
+    try:
+        notify_mod.hm(bk.get("time"))
+    except ValueError:
+        out.append("自動備份時間格式需為 HH:MM")
+    if not str(bk.get("keep_days", 30)).isdigit() or not 1 <= int(bk.get("keep_days", 30)) <= 3650:
+        out.append("自動備份保留幾天需為 1～3650")
+    if bk.get("what") not in ("settings", "settings_rec"):
+        out.append("自動備份內容選項錯誤")
+    return out
 
 
 class CompiledConfig:
@@ -809,10 +848,16 @@ class CompiledConfig:
         tl = cfg.get("tools") or {}
         if tl.get("unchecked", "alarm") not in ("alarm", "reject", "mark"):
             errors.append("未檢查的處理方式錯誤")
+        for r in tl.get("rows") or []:
+            if r.get("order", "middle") not in ("first", "middle", "last") or \
+                    any(not str(x).isdigit() or not 0 <= int(x) <= 64 for x in r.get("tools") or []):
+                errors.append("位置「%s」的照片順序或工具編號錯誤" % r.get("name", ""))
+        errors += check_backup(cfg.get("backup") or {})
+        errors += notify_mod.check_conds(cfg.get("notify"))
         nt = notify_mod.merge_notify(cfg.get("notify"))
         for t in ("from", "to"):
             try:
-                notify_mod._hm(nt["quiet"].get(t))
+                notify_mod.hm(nt["quiet"].get(t))
             except (ValueError, AttributeError):
                 errors.append("通知安靜時段時間格式需為 HH:MM")
         try:
@@ -839,10 +884,6 @@ class CompiledConfig:
         if self.shotlog:
             pts.append(self.shotlog)
         return pts
-
-# ---------------------------------------------------------------- MODBUS TCP
-
-
 
 
 def decode_point(p, data, word_order=None):
@@ -1021,6 +1062,7 @@ class Engine:
     def _init_extras(self, base):
         self._lamp_was = False
         self._disk_checked = 0.0
+        self._backup_due = None
         self.notifier = notify_mod.Notifier(lambda: self.cfg.get("notify", {}), base, self.event,
                                             get_name=lambda: self.cfg.get("aoi", {}).get("name", ""),
                                             feature_on=lambda: self.auth.feature_on("notify"))
@@ -1339,7 +1381,7 @@ class Engine:
                     p = os.path.join(self.base, fn)
                     if os.path.exists(p):
                         z.write(p, fn)
-                if bk.get("what") == "with_records" and os.path.isdir(self.output_dir()):
+                if bk.get("what") == "settings_rec" and os.path.isdir(self.output_dir()):
                     for root, _, files in os.walk(self.output_dir()):
                         for f in files:
                             fp = os.path.join(root, f)
@@ -1347,9 +1389,8 @@ class Engine:
             size = os.path.getsize(path)
         except OSError as e:
             self.event("備份失敗：%s" % e, "異常")
-            self._notify("backup_fail", "備份失敗：%s" % e) if hasattr(self, "notifier") else None
             raise
-        keep = int(bk.get("keep_days", 30) or 30)
+        keep = int(bk.get("keep_days", 30))
         cut = time.time() - keep * 86400
         for f in os.listdir(folder):
             fp = os.path.join(folder, f)
@@ -1421,13 +1462,29 @@ class Engine:
         self.event("從備份還原：%s（%s）%s" % (name, "、".join(sorted(got)), "，" + who if who else ""), "設定")
         return sorted(got)
 
+    def _newest_backup(self):
+        """備份資料夾裡最新一份的時間；一份都沒有就回很久以前"""
+        d, t = self.backup_dir(), 0
+        for f in os.listdir(d) if os.path.isdir(d) else []:
+            if f.startswith(APP_NAME + "備份_") and f.endswith(".zip"):
+                try:
+                    t = max(t, os.path.getmtime(os.path.join(d, f)))
+                except OSError:
+                    pass
+        return datetime.datetime.fromtimestamp(t)
+
     def _backup_tick(self, now):
         bk = self.cfg.get("backup") or {}
         if not bk.get("on", True):
             return
-        key = now.strftime("%Y-%m-%d") + " " + str(bk.get("time", "23:30"))
-        if now.strftime("%H:%M") == str(bk.get("time", "23:30")) and getattr(self, "_backup_done", "") != key:
-            self._backup_done = key
+        # 最近一次該備份的時間；那時候電腦關著沒做到的，開機後補做一次
+        due = now.replace(hour=0, minute=0, second=0, microsecond=0) + datetime.timedelta(minutes=notify_mod.hm(bk.get("time")))
+        if due > now:
+            due -= datetime.timedelta(days=1)
+        if self._backup_due == due:
+            return
+        self._backup_due = due
+        if self._newest_backup() < due:
             try:
                 self.backup_now(auto=True)
             except OSError:
@@ -1825,7 +1882,13 @@ class Engine:
                 with open(self.cfg_path, "r", encoding="utf-8-sig") as f:
                     raw = json.load(f)
                 notes = []
+                bad = shape_errors(raw, default_config())
+                if bad:
+                    raise ValueError("內容格式不對（%s）" % "、".join(bad[:5]))
                 cfg = merge_config(raw, notes)
+                cfg["notify"] = notify_mod.repair(cfg.get("notify"))
+                if check_backup(cfg["backup"]):      # 舊設定存了錯的時間、天數：換預設值，不能因為這幾格就整份設定不能用
+                    cfg["backup"].update({k: default_config()["backup"][k] for k in ("time", "keep_days", "what")})
                 ver = int((raw or {}).get("cfg_ver", 1) or 1)
                 if ver < 5:
                     notes += migrate_v43(raw or {}, cfg)
@@ -1865,6 +1928,9 @@ class Engine:
         return folder
 
     def apply_config(self, new_cfg, quiet=False):
+        bad = shape_errors(new_cfg, default_config())
+        if bad:
+            raise ConfigError(["設定內容格式不對：%s" % x for x in bad[:20]])
         new_cfg = merge_config(new_cfg)
         cc = CompiledConfig(new_cfg)  # 錯誤丟 ConfigError
         with self.lock:

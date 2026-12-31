@@ -42,7 +42,9 @@ def hm(s):
 
 def check_cfg(sh, oee):
     errs = []
-    lst = [x for x in (sh.get("list") or [])][:max(1, min(3, int(sh.get("count", 3) or 3)))]
+    if str(sh.get("count", 3)) not in ("1", "2", "3"):
+        return ["一天幾班要選 1～3"]
+    lst = [x for x in (sh.get("list") or [])][:max(1, min(3, int(sh.get("count", 3))))]
     if not lst:
         errs.append("班別至少要一班")
     names = set()

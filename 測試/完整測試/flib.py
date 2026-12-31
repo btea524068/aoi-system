@@ -6,7 +6,7 @@ sys.path.insert(0, D); sys.path.insert(0, HERE)
 SRC = D if os.path.exists(D + "/server.py") else os.path.abspath(os.path.join(HERE, "..", "..", "程式碼", "daq4"))   # 測從 EXE 拆出來的程式（只有 .pyc）時，原始碼看這裡
 OUT = os.path.abspath(os.environ.get("FOUT", "/tmp/fout")); os.makedirs(os.path.join(OUT, "圖"), exist_ok=True)
 from flist import ITEMS
-_f = open(os.path.join(OUT, "證據_%s.jsonl" % os.path.basename(sys.argv[0]).split(".")[0]), "w", encoding="utf-8")
+_f = open(os.path.join(OUT, "證據_%s.jsonl" % (os.path.basename(sys.argv[0]).split(".")[0] + os.environ.get("UT", ""))), "w", encoding="utf-8")
 BAD = []; N = [0]
 FUNCS = set(); APIS = set(); LINES = set()     # 這次真的執行到的函式、打過的網址（給 fcheck.py 核對有沒有漏）
 def _watch():
@@ -63,7 +63,7 @@ def section(fn):
         BAD.append((fn.__name__, "測試程式例外", traceback.format_exc()[-900:])); print("  ✗ 例外", fn.__name__, traceback.format_exc()[-900:], flush=True)
     print("%-14s %.1fs" % (fn.__name__, time.time() - t), flush=True)
 def done():
-    json.dump({"funcs": sorted(FUNCS), "apis": sorted(APIS), "lines": sorted(LINES)}, open(os.path.join(OUT, "涵蓋_%s.json" % os.path.basename(sys.argv[0]).split(".")[0]), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump({"funcs": sorted(FUNCS), "apis": sorted(APIS), "lines": sorted(LINES)}, open(os.path.join(OUT, "涵蓋_%s.json" % (os.path.basename(sys.argv[0]).split(".")[0] + os.environ.get("UT", ""))), "w", encoding="utf-8"), ensure_ascii=False)
     print("證據 %d 筆，不過 %d 筆" % (N[0], len(BAD)), flush=True); _f.close()
     return 1 if BAD else 0
 class Http:

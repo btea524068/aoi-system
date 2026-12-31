@@ -23,7 +23,7 @@
     var init = { method: opt.method || 'GET', credentials: 'same-origin', headers: {} };
     if (opt.json !== undefined) { init.method = 'POST'; init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opt.json); }
     if (opt.raw !== undefined) { init.method = 'POST'; init.body = opt.raw; }
-    return fetch(path, init).then(function (r) {
+    return fetch(path, init).catch(function () { throw new Error('程式沒有回應，請看主程式是不是還開著'); }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 401) { if (S.role === 'admin') { setMe({ logged_in: false }); } else showLogin(); throw new Error(j.error || '請先登入'); }
         if (r.status === 403 && j.need_login) return j;
@@ -32,6 +32,8 @@
       });
     });
   }
+  // 沒有另外處理的失敗（連不到、伺服器回錯）一律跳出訊息，不能按了沒反應
+  window.addEventListener('unhandledrejection', function (e) { e.preventDefault(); toast((e.reason && e.reason.message) || String(e.reason), true); });
   function toast(msg, bad) {
     var t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
     clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, bad ? 4500 : 2500);
@@ -630,7 +632,7 @@
       CB.items = (reset ? [] : CB.items).concat(add); CB.total = j.total; CB.more = CB.items.length < j.total;
       $('#cbFoot').textContent = (q ? j.total + ' 個符合' : '共 ' + j.total + ' 個') + (CB.more ? '，已列 ' + CB.items.length + ' 個，往下捲載入更多' : '');
       cbDraw();
-    }).catch(function () { CB.loading = false; });
+    }).catch(function (e) { CB.loading = false; toast(e.message, true); });
   }
   function cbDraw() {
     var pre = CB.kind === 'ver' ? [{ id: '', label: '（不選版號）', right: '' }] : (CB.kind === 'fac' ? [] : [{ id: '', label: '（不選客戶）', right: '' }]);
@@ -762,9 +764,9 @@
     S.vl.loading = true;
     api(verUrl(fid, q, S.vl.sort, reset ? 0 : S.vl.items.length, 30)).then(function (j) {
       if (my !== S.vl.seq) return;
-      S.vl.items = (reset ? [] : S.vl.items).concat(j.items); S.vl.total = j.total; S.vl.fid = fid; S.vl.q = q; S.vl.loading = false; S.vl.dirty = false;
+      S.vl.items = (reset ? [] : S.vl.items).concat(j.items || []); S.vl.total = j.total; S.vl.fid = fid; S.vl.q = q; S.vl.loading = false; S.vl.dirty = false;
       drawVers();
-    }).catch(function () { S.vl.loading = false; });
+    }).catch(function (e) { S.vl.loading = false; toast(e.message, true); });
   }
   function drawVers() {
     var vf = facOf(S.ordView.fid), cur = S.ord.current || {}, can = lvl('order.cust') >= 2, canR = lvl('order.recipe') >= 1;
@@ -849,10 +851,11 @@
       if (String(t).trim() !== '' && (keepBlank || x !== '')) out.ocr[('0' + parseInt(t, 10)).slice(-2)] = x;
     });
     $$('#recTiming [data-tk]').forEach(function (i) { var v = recNum(i.value); if (v !== null) out.timing[i.getAttribute('data-tk')] = v; });
-    out.reject = $('#recRjOn').checked ? (d.reject || null) : null;
+    S.rec.rj = d.reject || S.rec.rj || null;      // 取消勾選後還能勾回來
+    out.reject = $('#recRjOn').checked ? S.rec.rj : null;
     return out;
   }
-  function recKeep() { if (S.rec.draft && !$('#recBody').hidden && S.rec.domKey === S.rec.fid + '|' + S.rec.ver) { var keep = S.rec.draft.reject; S.rec.draft = recCollect(true); if (!S.rec.draft.reject && $('#recRjOn').checked) S.rec.draft.reject = keep; } }
+  function recKeep() { if (S.rec.draft && !$('#recBody').hidden && S.rec.domKey === S.rec.fid + '|' + S.rec.ver) S.rec.draft = recCollect(true); }
   function renderRecipe() {
     if (!$('#recCard')) return;
     var on = !!(S.rec.fid && S.rec.ver && facOf(S.rec.fid));
@@ -873,8 +876,8 @@
     if (document.activeElement !== $('#recSpeed')) $('#recSpeed').value = d.speed_set == null ? '' : d.speed_set;
     $('#recProgName').textContent = S.rec.progName ? '（' + S.rec.progName + '）' : '';
     $('#recProg').disabled = $('#recSpeed').disabled = !can;
-    $('#recRjOn').checked = !!d.reject; $('#recRjOn').disabled = !can || !d.reject;
-    $('#recRjOn').title = d.reject ? '' : '先按「從 IV4 讀取目前設定」，才會帶入目前的剔除與警報設定';
+    $('#recRjOn').checked = !!d.reject; $('#recRjOn').disabled = !can || !(d.reject || S.rec.rj);
+    $('#recRjOn').title = d.reject || S.rec.rj ? '' : '先按「從 IV4 讀取目前設定」，才會帶入目前的剔除與警報設定';
     $('#recRjText').textContent = d.reject ? '連續 NG ' + d.reject.consec_ng + ' 張、' + d.reject.rate_n + ' 張內 NG 率 ' + d.reject.rate_pct + '%' : '';
     var tmOn = !S.cfg || !S.cfg.timing || S.cfg.timing.recipe !== false;
     $('#recTimingBox').hidden = !tmOn;
@@ -1085,7 +1088,7 @@
   }
   function saveFile(name) {
     if (native()) {
-      window.pywebview.api.save_file(name).then(function (p) { if (p) toast('已另存到 ' + p); }).catch(function (e) { toast('另存失敗：' + e, true); });
+      window.pywebview.api.save_file(name).then(function (p) { if (p) toast('已另存到 ' + p); }).catch(function (e) { toast('另存失敗：' + (e.message || e), true); });
     } else {
       var a = document.createElement('a'); a.href = '/download?name=' + encodeURIComponent(name); a.download = name; document.body.appendChild(a); a.click(); a.remove();
     }
@@ -1301,8 +1304,8 @@
     if (btn) { btn.disabled = true; btn.textContent = '測試中…'; }
     post('/api/plc/test', { plc: p }).then(function (r) {
       if (btn) { btn.disabled = false; btn.textContent = '測試連線'; }
-      var pe = !btn && $('#pdErr'); if (r && pe) pe.textContent = r.ok ? '' : r.msg;
-      if (r) toast((r.ok ? '連線成功：' : '連線失敗：') + (r.msg || ''), !r.ok);
+      var pe = !btn && $('#pdErr'); if (r && pe) pe.textContent = r.ok ? '' : r.msg || r.error;
+      if (r) toast((r.ok ? '連線成功：' : '連線失敗：') + (r.msg || r.error || ''), !r.ok);
     });
   }
   function plcDialog(idx) {
@@ -1395,7 +1398,7 @@
     api('/api/backups').then(function (j) {
       S.bks = j.list || [];
       var l = j.last; $('#bkLast').textContent = l ? (l.time || '') + '　' + (l.ok === false ? '失敗：' + (l.error || '') : '成功' + (l.size ? '（' + fmtSize(l.size) + '）' : '')) : '還沒有備份';
-    }).catch(function () {});
+    }).catch(function (e) { $('#bkLast').textContent = e.message; });
   }
   $('#btnBkNow').onclick = function () { var b = this; b.disabled = true; post('/api/backup/now').then(function (r) { b.disabled = false; if (r && r.ok) { toast('已備份'); loadBackups(); } }); };
   $('#btnBkRestore').onclick = function () {
@@ -1611,12 +1614,11 @@
   $('#btnAlImport').onclick = function () { $('#alFile').click(); };
   $('#alFile').onchange = function (ev) {
     var f = ev.target.files[0]; if (!f) return;
-    f.arrayBuffer().then(function (buf) {
+    f.arrayBuffer().then(function (buf) { ev.target.value = ''; return buf; }).then(function (buf) {
       return fetch('/api/alarm_list/import', { method: 'POST', credentials: 'same-origin', headers: { 'X-Filename': encodeURIComponent(f.name) }, body: buf }).then(function (r) { return r.json(); });
     }).then(function (j) {
-      ev.target.value = '';
       if (!j.ok) { toast(j.error || '匯入失敗', true); return; }
-      var apply = function (replace) { S.alList = replace ? j.items : S.alList.concat(j.items); drawAlList(); toast('已匯入 ' + j.items.length + ' 筆，按「儲存設定」生效'); if (j.errors && j.errors.length) { $('#saveMsg').hidden = false; $('#saveMsg').className = 'msg bad'; $('#saveMsg').innerHTML = '匯入時略過的列：<br>' + j.errors.slice(0, 30).map(esc).join('<br>'); } };
+      var apply = function (replace) { S.alList = replace ? j.items : S.alList.concat(j.items || []); drawAlList(); toast('已匯入 ' + j.items.length + ' 筆，按「儲存設定」生效'); if (j.errors && j.errors.length) { $('#saveMsg').hidden = false; $('#saveMsg').className = 'msg bad'; $('#saveMsg').innerHTML = '匯入時略過的列：<br>' + j.errors.slice(0, 30).map(esc).join('<br>'); } };
       if (!S.alList.length) return apply(true);
       modal('匯入異常清單', '<p class="note" style="font-size:14px;color:#1d2733">讀到 ' + j.items.length + ' 筆，要取代目前的清單，還是加到後面？</p>', [{ text: '取消' }, { text: '加到後面', onClick: function () { apply(false); } }, { text: '取代全部', cls: 'pri', onClick: function () { apply(true); } }]);
     }).catch(function (e) { toast(e.message, true); });
@@ -1743,8 +1745,7 @@
   $('#btnImport').onclick = function () { $('#fileImport').click(); };
   $('#fileImport').onchange = function (ev) {
     var f = ev.target.files[0]; if (!f) return;
-    f.arrayBuffer().then(function (buf) { return api('/api/tags_import', { raw: buf }); }).then(function (j) {
-      ev.target.value = '';
+    f.arrayBuffer().then(function (buf) { ev.target.value = ''; return buf; }).then(function (buf) { return api('/api/tags_import', { raw: buf }); }).then(function (j) {
       if (!j.tags.length) { toast('檔案裡沒有點位資料', true); return; }
       var apply = function (replace) { S.form.tags = replace ? j.tags : S.form.tags.concat(j.tags); resetTagEdit(); renderTagSet(); toast('已匯入 ' + j.tags.length + ' 個點位，請按「儲存設定」生效'); if (j.errors.length) $('#saveMsg').hidden = false, $('#saveMsg').className = 'msg bad', $('#saveMsg').innerHTML = '匯入時略過的列：<br>' + j.errors.map(esc).join('<br>'); };
       if (!S.form.tags.length) return apply(true);
@@ -1801,7 +1802,7 @@
   }
   $('#btnMapAdd').onclick = function () { var r = mapFromForm(); if (r) { S.form.device_map.push(r); resetMapEdit(); renderMap(); } };
   $('#btnMapSave').onclick = function () { var r = mapFromForm(); if (r && S.editMap >= 0) { S.form.device_map[S.editMap] = r; resetMapEdit(); renderMap(); } };
-  $('#btnMapReset').onclick = function () { confirmBox('恢復預設值', '恢復三菱 FX5 預設分配？（按「儲存設定」後才會生效）', function () { api('/api/default_map').then(function (m) { S.form.device_map = m; resetMapEdit(); renderMap(); }); }); };
+  $('#btnMapReset').onclick = function () { confirmBox('恢復預設值', '恢復三菱 FX5 預設分配？（按「儲存設定」後才會生效）', function () { api('/api/default_map').then(function (m) { if (!Array.isArray(m)) throw new Error('讀不到預設分配'); S.form.device_map = m; resetMapEdit(); renderMap(); }); }); };
 
 
   // ---------------------------------------------------------------- 表頭：AOI 與硬碟
@@ -1920,7 +1921,7 @@
   };
   function saveText(name, text) {
     if (native() && window.pywebview.api.save_text) {
-      window.pywebview.api.save_text(name, text).then(function (p) { if (p) toast('已另存到 ' + p); }).catch(function (e) { toast('另存失敗：' + e, true); });
+      window.pywebview.api.save_text(name, text).then(function (p) { if (p) toast('已另存到 ' + p); }).catch(function (e) { toast('另存失敗：' + (e.message || e), true); });
     } else {
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
     }
@@ -2103,7 +2104,7 @@
   $('#btnNgExport').onclick = function () {
     var f = S.ngFolder;
     if (native() && window.pywebview.api.save_ng_csv) {
-      window.pywebview.api.save_ng_csv(f).then(function (p) { if (p) toast('已另存到 ' + p); }).catch(function (e) { toast('另存失敗：' + e, true); });
+      window.pywebview.api.save_ng_csv(f).then(function (p) { if (p) toast('已另存到 ' + p); }).catch(function (e) { toast('另存失敗：' + (e.message || e), true); });
     } else { var a = document.createElement('a'); a.href = '/api/aoi/ng_csv?folder=' + encodeURIComponent(f); a.download = 'NG分析.csv'; document.body.appendChild(a); a.click(); a.remove(); }
   };
 
@@ -2826,7 +2827,7 @@
       $('#rpBody').innerHTML = (j.reports || []).length ? j.reports.map(function (r) {
         return '<tr><td class="l">' + esc(r.name) + '</td><td>' + esc(r.mtime) + '</td><td>' + fmtSize(r.size) + '</td><td><a class="btn plain small" target="_blank" href="/api/report?name=' + encodeURIComponent(r.name) + '">開啟</a></td></tr>';
       }).join('') : '<tr><td colspan="4" class="muted">還沒有報告</td></tr>';
-    }).catch(function () {});
+    }).catch(function (e) { $('#rpBody').innerHTML = '<tr><td colspan="4" class="muted">' + esc(e.message) + '</td></tr>'; });
   }
   $('#btnMakeReport').onclick = function () {
     toast('產生報告中…');
@@ -2837,7 +2838,7 @@
   function loadFac() {
     api('/api/factory').then(function (j) {
       $('#facInfo').textContent = j.saved ? ('上次儲存：' + j.time + (j.by ? '（' + j.by + '）' : '')) : '還沒有儲存過（恢復時用程式預設值）';
-    }).catch(function () { $('#facInfo').textContent = '-'; });
+    }).catch(function (e) { $('#facInfo').textContent = e.message; });
     applyFieldPerms(); applyFeatures();
     sbLoad();
   }
@@ -3176,7 +3177,7 @@
     api('/api/malarm').then(function (j) {
       if (!j || j.need_login) return;
       S.ma = j; drawMalarm();
-    }).catch(function () {});
+    }).catch(function (e) { S.ma = null; $('#maCount').textContent = '讀不到'; $('#maCount').className = 'st-bad'; $('#maNow').innerHTML = '<tr><td colspan="9" class="st-bad">' + esc(e.message) + '</td></tr>'; });
   }
   function drawMalarm() {
     var j = S.ma; if (!j) return;
@@ -3232,7 +3233,7 @@
         return '<button type="button" class="wthumb" data-wf="' + esc(p.folder) + '" data-ws="' + esc(p.seq) + '" data-wurl="' + esc(p.url) + '"><img loading="lazy" src="' + esc(p.url) + '" alt=""><i>第 ' + esc(p.seq) + ' 張紙' + (p.pos ? '・' + esc(p.pos) + 'NG' : '') + '<br><small>' + esc(p.time) + '　' + esc(p.name.slice(0, 40)) + '</small></i></button>';
       }).join('') : '<span class="muted">' + (S.wall.scope === 'day' ? '今天' : '這一批') + '還沒有 NG 照片</span>';
       $$('[data-wurl]').forEach(function (b) { b.onclick = function () { viewSheet(b.getAttribute('data-wf'), +b.getAttribute('data-ws')); }; });
-    }).catch(function () {});
+    }).catch(function (e) { S.wallKey = ''; $('#wallInfo').textContent = e.message; });
   }
   $$('#wallPos button').forEach(function (b) { b.onclick = function () { S.wall.pos = b.getAttribute('data-v'); S.wall.page = 1; $$('#wallPos button').forEach(function (x) { x.classList.toggle('on', x === b); }); loadWall(true); }; });
   $$('#wallScope button').forEach(function (b) { b.onclick = function () { S.wall.scope = b.getAttribute('data-v'); S.wall.page = 1; $$('#wallScope button').forEach(function (x) { x.classList.toggle('on', x === b); }); loadWall(true); }; });
@@ -3270,7 +3271,7 @@
       }
       $('#fmTree').innerHTML = '<div class="fmnode root' + (S.fm.path === '' ? ' on' : '') + '" data-fmgo="">' + esc(fmRootLabel(S.fm.root)) + '</div>' + walk(Array.isArray(t) ? t : [], 1);
       $$('[data-fmgo]').forEach(function (el) { el.onclick = function () { S.fm.path = el.getAttribute('data-fmgo'); S.fm.sel = {}; fmTree(); fmList(); }; });
-    }).catch(function () {});
+    }).catch(function (e) { $('#fmTree').innerHTML = '<div class="fmnode muted">' + esc(e.message) + '</div>'; });
   }
   function fmList() {
     var q = '/api/fm/list?root=' + S.fm.root + '&path=' + encodeURIComponent(S.fm.path);
@@ -3386,7 +3387,7 @@
   $$('[data-fm]').forEach(function (b) {
     b.onclick = function () {
       var op = b.getAttribute('data-fm'), sel = Object.keys(S.fm.sel);
-      if (op === 'exportng') { sel = (S.fm.ngImgs || []).map(function (e) { return e.rel; }); op = 'export'; if (!sel.length) { toast('這一批沒有 NG 照片', true); return; } }
+      if (op === 'exportng') { sel = (S.fm.ngImgs || []).map(function (e) { return e.rel; }); op = 'export'; }
       if (!sel.length) { toast('請先勾選檔案或資料夾', true); return; }
       if (op === 'open' && S.fm.gallery) { var ie = fmEntry(sel[0]); if (ie && ie.kind === 'img') { fmOpen(sel[0]); imgBox(ie.name, '/api/fm/raw?root=' + S.fm.root + '&path=' + encodeURIComponent(ie.rel)); return; } }
       var done = function (msg) { return function (r) { if (r && r.ok) { toast(msg); S.fm.sel = {}; fmTree(); fmList(); } }; };

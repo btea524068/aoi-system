@@ -47,22 +47,73 @@ def merge_notify(cfg):
         elif k == "conds" and isinstance(v, dict):
             for ck, cv in v.items():
                 if ck in base["conds"] and isinstance(cv, dict):
+                    d = dict(base["conds"][ck])
                     base["conds"][ck].update(cv)
+                    for x in ("val", "cool"):      # 舊設定存了不是數字的內容：用預設值，背景工作才不會停
+                        if isinstance(d[x], (int, float)) and not _num_ok(cv.get(x, d[x])):
+                            base["conds"][ck][x] = d[x]
         elif k in base:
             base[k] = v
     return base
 
 
-def _hm(s):
+def hm(s):
     h, m = str(s).strip().split(":")
-    return int(h) * 60 + int(m)
+    h, m = int(h), int(m)
+    if not (0 <= h <= 23 and 0 <= m <= 59):
+        raise ValueError("時間要 00:00～23:59")
+    return h * 60 + m
+
+
+def _num_ok(v):
+    try:
+        return 0 <= float(v) <= 1e6 and not isinstance(v, bool)
+    except (TypeError, ValueError):
+        return False
+
+
+def repair(cfg):
+    """開啟舊設定檔用：填錯的數字、時間換成預設值（不能因為這幾格就整份設定不能用）"""
+    n, d = merge_notify(cfg), default_notify()
+    for t in ("from", "to"):
+        try:
+            hm(n["quiet"].get(t))
+        except (ValueError, AttributeError):
+            n["quiet"][t] = d["quiet"][t]
+    try:
+        [hm(t) for t in str(n["conds"]["shift"]["val"] or "").split(",") if t.strip()]
+    except ValueError:
+        n["conds"]["shift"]["val"] = d["conds"]["shift"]["val"]
+    if not _num_ok(n["hour_cap"]) or float(n["hour_cap"]) > 1000:
+        n["hour_cap"] = d["hour_cap"]
+    return n
+
+
+def check_conds(cfg):
+    """通知條件的數字、時間填錯就不給存；回傳錯誤清單"""
+    out = []
+    conds = (cfg or {}).get("conds")
+    for k, label, dv, _, _ in CONDS:
+        c = conds.get(k) if isinstance(conds, dict) else None
+        if not isinstance(c, dict):
+            continue
+        if k == "shift":
+            try:
+                [hm(t) for t in str(c.get("val") or "").split(",") if t.strip()]
+            except ValueError:
+                out.append("通知「%s」時間格式需為 HH:MM，多個用逗號分開" % label)
+        elif dv is not None and "val" in c and not _num_ok(c["val"]):
+            out.append("通知「%s」要填數字" % label)
+        if "cool" in c and not _num_ok(c["cool"]):
+            out.append("通知「%s」的間隔要填數字（分鐘）" % label)
+    return out
 
 
 def in_quiet(q, now):
     if not q.get("enabled"):
         return False
     try:
-        a, b = _hm(q.get("from", "22:00")), _hm(q.get("to", "07:00"))
+        a, b = hm(q.get("from", "22:00")), hm(q.get("to", "07:00"))
     except ValueError:
         return False
     t = now.hour * 60 + now.minute
@@ -235,10 +286,10 @@ class Watch:
         for t in str(c.get("val") or "").split(","):
             t = t.strip()
             try:
-                hm = _hm(t)
+                at = hm(t)
             except ValueError:
                 continue
             tag = now.strftime("%Y%m%d") + t
-            if now.hour * 60 + now.minute == hm and tag not in self.shift_done:
+            if now.hour * 60 + now.minute == at and tag not in self.shift_done:
                 self.shift_done.add(tag)
                 self.n.fire("shift", summary_fn())

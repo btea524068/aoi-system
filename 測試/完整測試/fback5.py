@@ -204,6 +204,72 @@ def i_misc():
     with patch(N, "cond", lambda k: {"on": True, "val": "壞,08:00", "cool": 0, "line": False, "tg": False}): got = []; e.watch.shift(lambda: got.append(1) or "x", DT.now().replace(hour=8, minute=0)); ck("L05", "班別摘要時間有一個打錯：其他照送", got == [1], got)
     stop(e)
 
+def l_conds():
+    """通知條件填錯：存檔擋下；舊設定檔裡已經有錯的，開啟時換預設值，其他設定不能受影響"""
+    BAD = [("disk_low", "val", "abc", "要填數字"), ("stop_long", "val", "", "要填數字"), ("plc_down", "cool", "x", "間隔"), ("shift", "val", "08:00,25:00", "HH:MM"), ("shift", "val", "abc", "HH:MM")]
+    for k, v, x in (("time", "abc", "時間"), ("time", "24:00", "時間"), ("keep_days", "很久", "保留"), ("keep_days", 0, "保留"), ("what", "x", "內容")):
+        c = copy.deepcopy(core.default_config()); c["backup"][k] = v; raises("N02 O02", "自動備份填錯會擋：%s=%s" % (k, v), lambda: core.CompiledConfig(c), x)
+    for k, f, v, w in BAD:
+        c = copy.deepcopy(core.default_config()); c["notify"]["conds"][k][f] = v
+        try: core.CompiledConfig(c); r = "沒擋"
+        except core.ConfigError as x: r = "；".join(x.errors)
+        ck("L05 N02", "存檔會擋：%s 填「%s」" % (k, v), w in r, r)
+    c = copy.deepcopy(core.default_config()); c["notify"]["quiet"]["from"] = "24:30"
+    try: core.CompiledConfig(c); r = "沒擋"
+    except core.ConfigError as x: r = "；".join(x.errors)
+    ck("L03", "安靜時段 24:30 會擋", "安靜時段" in r, r)
+    w = tempfile.mkdtemp(); c = copy.deepcopy(core.default_config()); c["chart"]["name"] = "客戶自己設的"; [c["notify"]["conds"][k].update({f: v}) for k, f, v, _ in BAD]; c["notify"]["quiet"]["from"] = "壞"; c["notify"]["hour_cap"] = "很多"; c["backup"].update(time="abc", folder="D:/備份"); json.dump(c, open(w + "/config.json", "w")); e = core.Engine(w + "/config.json"); n = e.cfg["notify"]
+    ck("L05 A07", "舊設定檔裡已經有錯的：只換掉那幾格，其他設定照舊", not e.config_error and e.cfg["chart"]["name"] == "客戶自己設的" and n["conds"]["disk_low"]["val"] == 50 and n["conds"]["shift"]["val"] == "08:00,20:00" and n["quiet"]["from"] == "22:00" and n["hour_cap"] == 20 and e.cfg["backup"]["time"] == "23:30" and e.cfg["backup"]["folder"] == "D:/備份", (e.config_error, n["conds"]["disk_low"], n["quiet"], n["hour_cap"])); stop(e)
+    e = engine(conn=False); e.cfg["notify"]["conds"]["disk_low"]["val"] = "abc"; e._disk_checked = 0; time.sleep(1.6); ck("L05", "就算還是跑到壞的值，背景工作也不會停", not has(e, "背景工作錯誤"), evs(e)[-3:]); stop(e)
+
+def t_words():
+    """畫面上每個下拉選項的代號、每個設定欄的名稱，程式裡都要認得（v4.4.8 的「設定＋即時數據紀錄」就是兩邊代號不同，選了沒效果）"""
+    py = "".join(open(f, encoding="utf-8").read() for f in glob.glob(os.path.join(HERE, "../../程式碼/daq4/*.py")) if "sim_" not in f); h = open(os.path.join(HERE, "../../程式碼/daq4/ui/index.html"), encoding="utf-8").read(); n = 0; bad = []
+    for m in re.finditer(r'<select[^>]*?(?:data-k|id)="([^"]+)"[^>]*>(.*?)</select>', h, re.S):
+        for v in re.findall(r'<option value="([^"]*)"', m[2]):
+            n += 1; bad += [(m[1], v)] if v and v not in ("true", "false") and not re.search(r"[\"']%s[\"']" % re.escape(v), py) else []
+    ck("N02 T01", "畫面的 %d 個下拉選項，程式都認得" % n, n > 20 and not bad, bad); ks = sorted(set(re.findall(r'data-k="([a-z]\w*\.[\w.]+)"', h))); d = core.default_config(); miss = []
+    for k in ks:
+        x = d
+        for y in k.split("."): x = x.get(y, miss) if isinstance(x, dict) else miss
+        if x is miss: miss.append(k)
+    ck("N02 T01", "畫面的 %d 個設定欄，設定檔都有對應的格子" % len(ks), len(ks) > 50 and not miss, miss)
+
+def n_fuzz():
+    """每一個設定格都塞壞的內容：要嘛存檔擋下並講原因，要嘛存得進去而且整個程式照樣正常跑"""
+    e = engine(iv4=True); L_ = web(e); L_.login(*VENDOR); [L_.post("/api/auth/save", {"features": {k: {"open": True, "use": True}}, "perms": {"feat." + k: {"open": True}}}) for k in ("spc", "notify")]; base = e.get_config(); H = [0, 0]; bad = []; acc = []; wait(lambda: e.pool.workers["aoi"].data, 5); e.press_aoi("start_btn"); A.set("M", 1, 1); wait(lambda: e.aoi.batch, 5)
+    def leaves(d, path=()):
+        if isinstance(d, dict) and d:
+            for k in d: yield from leaves(d[k], path + (k,))
+        elif isinstance(d, list) and d and isinstance(d[0], (dict, list)):
+            yield path, d; yield from leaves(d[0], path + (0,))
+        else: yield path, d
+    import traceback
+    SK = {"cfg_ver", "ui", "password", "secret"}; P = [(p, v) for p, v in leaves(base) if not (SK & set(map(str, p)))]
+    def tick():
+        now = DT.now(); e._extras_tick(); e.snapshot(0) if False else L_.get("/api/state?since=0"); e.shifts.tick(now); e.shifts.snapshot(now); e.downtime.feed(0.0, True, now); e.downtime.snapshot(); e.notifier.snapshot(); e.notifier.fire("disk_low", "x"); e.watch.link("plc_down", True, False, "x"); e.aoi._check_capacity(); e.aoi.capacity(); e.rejector.snapshot(road=None) if False else None; e.aoi.on_mapped({"no": 1, "flags": 0, "why": None, "results": [{"judge": "NG", "tools": {}, "values": [], "no": 1}]}); e._backup_tick(now)
+        for u in ("/api/timing", "/api/lsgain", "/api/malarm", "/api/orders", "/api/spc", "/api/aoi/batches", "/api/reports", "/api/config"):
+            c, r = L_.j("GET", u); assert c == 200, (u, c, str(r)[:200])
+    tick()
+    for p, v in P:
+        for b in ("abc", "", None, -5, [], {}, 1e300, "9" * 400):
+            c = copy.deepcopy(base); d = c
+            for k in p[:-1]: d = d[k]
+            if d[p[-1]] == b: continue
+            d[p[-1]] = b; n = e.event_seq
+            try: e.apply_config(c)
+            except core.ConfigError as x: H[0] += 1; (None if x.errors and all(isinstance(t, str) and t and not re.search(r"could not|invalid literal|unsupported|NoneType|object|must be|out of range|cannot|too large|Exceeds", t) for t in x.errors) else bad.append((p, repr(b)[:12], "說明看不懂：" + "；".join(map(str, x.errors))[:150])))
+            except Exception as x: bad.append((p, repr(b)[:12], "存檔時當掉 " + repr(x)[:120] + traceback.format_exc().strip().split("\n")[-3].strip()[-60:]))
+            else:
+                H[1] += 1
+                (acc.append(('.'.join(map(str, p)), v, repr(b)[:9])) if isinstance(v, (int, float)) or (isinstance(v, str) and v.replace('.', '').replace(':', '').isdigit()) else None)
+                try: tick()
+                except Exception as x: bad.append((p, repr(b)[:12], "執行時當掉 " + repr(x)[:140] + traceback.format_exc().strip().split("\n")[-3].strip()[-60:]))
+                er = [t for t in evs(e)[-15:] if e.event_seq > n and ("錯誤：" in t or "作業錯誤" in t or "Traceback" in t)]
+                if er: bad.append((p, repr(b)[:12], er[-1][:150]))
+                e.apply_config(copy.deepcopy(base))
+    json.dump(acc, open(os.path.join(OUT, "收下的壞值.json"), "w"), ensure_ascii=False, default=str); json.dump(bad, open(os.path.join(OUT, "塞壞值.json"), "w"), ensure_ascii=False, indent=0, default=str); print("格數", len(P), "擋下", H[0], "存得進去", H[1], "有問題", len(bad)); ck("N02", "%d 個設定格各塞 8 種壞內容：擋下 %d 次、存得進去照樣正常 %d 次" % (len(P), H[0], H[1]), not bad, bad[:5]); stop(e)
+
 def h_map2():
     ev = []; clk = [0.0]; m = sheetmap.ShotMapper(ev.append, clock=lambda: clk[0]); m.on_result({"judge": "OK"}); eq("F07", "判定沒有編號：略過", len(m.results), 0); eq("F05", "PLC 區塊長度不對：略過", m.on_plc([1, 2], 0), []); m.on_stats({}); m.on_stats({"trig_err": 5}); m.on_stats({"trig_err": 1}); eq("F07", "IV4 統計被歸零：重新記", m.trig_err, 1); [m.on_result({"no": k, "judge": "OK"}) for k in range(4100)]; ck("F05", "判定最多留 4000 筆", len(m.results) <= 4000, len(m.results))
     B = lambda wr, t: [wr, t, 0, 0, 0, 0, 0, 0] + [0] * 128; m = sheetmap.ShotMapper(ev.append, clock=lambda: clk[0]); m.on_result({"no": 6999, "judge": "OK"}); m.on_plc(B(0, 0), 6999); m.on_plc(B(0, 0), 6999); m.shots.append(3); t = 0
@@ -277,7 +343,7 @@ def a_engine():
     e._flap_tick(types.SimpleNamespace(timing={}), {}); e.mapper.dropped = 5; m0 = e.aoi.batch_counts.get("miss", 0); wait(lambda: e.mapper.dropped == 0, 4); ck("F24", "漏讀的紙張紀錄算進漏觸發", e.aoi.batch_counts.get("miss", 0) >= m0 + 5, e.aoi.batch_counts)
     with patch(e, "make_report", bang(ValueError("壞"))): setc(e, lambda c: c["report"].update(auto=True)); e._on_batch_end({"name": "x", "ok": 1, "ng": 0}) if hasattr(e, "_on_batch_end") else 0; ck("K01", "自動報告失敗：寫事件", wait(lambda: has(e, "訂單報告產生失敗"), 9), evs(e)[-3:])
     o = e._extras_tick; e._extras_tick = bang(ValueError("壞")); ck("I01", "背景工作出錯：寫事件，不會停掉", wait(lambda: has(e, "背景工作錯誤"), 4), ""); e._extras_tick = o
-    with patch(zipfile, "ZipFile", bang(OSError("碟滿"))): raises("O01", "備份失敗：回報原因、寫事件、發通知", lambda: e.backup_now(), "碟滿"); r = L_.post("/api/backup/now"); ck("O01", "畫面按備份失敗會講", not r["ok"] and "碟滿" in r["error"], r); setc(e, lambda c: c["backup"].update(on=True, time="03:00")); e._backup_tick(DT(2026, 1, 1, 3, 0)); ck("O02", "自動備份失敗不會當掉", has(e, "備份失敗"), "")
+    with patch(zipfile, "ZipFile", bang(OSError("碟滿"))): raises("O01", "備份失敗：回報原因、寫事件、發通知", lambda: e.backup_now(), "碟滿"); r = L_.post("/api/backup/now"); ck("O01", "畫面按備份失敗會講", not r["ok"] and "碟滿" in r["error"], r); setc(e, lambda c: c["backup"].update(on=True, time="03:00")); e._backup_tick(DT.now() + datetime.timedelta(days=10)); ck("O02", "自動備份失敗不會當掉", has(e, "備份失敗"), "")
     b = e.backup_now(); fo = e.backup_folder() if hasattr(e, "backup_folder") else e.backup_dir(); fn = os.path.join(fo, core.APP_NAME + "備份_20200101_000000.zip"); open(fn, "w").write("x"); os.utime(fn, (1, 1))
     with patch(core.os, "remove", bang(OSError("鎖"))): e.backup_now(); ck("O02", "過期備份刪不掉：略過", os.path.exists(fn), "")
     e.backup_now(); ck("O02", "過期備份自動刪除", not os.path.exists(fn), ""); shutil.rmtree(os.path.join(e.base, "設定備份"), ignore_errors=True); eq("A08", "還沒換過版", e.settings_list_upgrade(), [])
@@ -357,6 +423,6 @@ def a_main2():
     wv.create_window, wv.start = cw, st; os.environ["AOI_TEST_PORT"] = "9333"; eq("A02", "舊版 pywebview 不支援最大化、圖示：照樣開", (run(wv, lambda rc: None), n, wv.settings["REMOTE_DEBUGGING_PORT"]), ([0], [2, 2], 9333)); os.environ.pop("AOI_TEST_PORT"); main_mod.message_box = mb
 
 ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
-for f in (b_proto, b_worker, q_iv4, f_ftp2, p_files, d_orders2, m_auth, i_misc, h_map2, f_aoi2, a_core, a_engine, s_srv, a_main2):
+for f in (b_proto, b_worker, q_iv4, f_ftp2, p_files, d_orders2, m_auth, i_misc, l_conds, t_words, n_fuzz, h_map2, f_aoi2, a_core, a_engine, s_srv, a_main2):
     if not ONLY or f.__name__ in ONLY: section(f)
 sys.stdout.flush(); os._exit(done())
