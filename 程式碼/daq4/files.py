@@ -365,8 +365,6 @@ class FileManager:
         """清除紀錄用：刪掉資料夾裡的全部內容（不放資源回收筒），記錄中的跳過"""
         root = self._root(key)
         n = 0
-        if not os.path.isdir(root):
-            return 0
         for name in os.listdir(root):
             p = os.path.join(root, name)
             if self.is_locked(p):

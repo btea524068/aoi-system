@@ -4,5 +4,7 @@
  "build.py:main": "同上",
  "main.py:message_box": "Windows 訊息框；內容在 fback4 核對",
  "#runMode": "隱藏欄位；由「單機／連線」兩顆按鈕寫入，按鈕有測",
- "ftpserver.py:_TCPServer.handle_error": "內容是空的（連線錯誤前面就處理掉了），15 次半途斷線的測試已確認不影響"
+ "ftpserver.py:_TCPServer.handle_error": "內容是空的（連線錯誤前面就處理掉了），15 次半途斷線的測試已確認不影響",
+ "程式行": {},
+ "畫面程式": {}
 }

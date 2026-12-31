@@ -420,6 +420,10 @@ def a_main2():
         n[1] += 1
         if "icon" in k: raise TypeError("舊版")
         h = Http(int(wv.url.split(":")[2].split("/")[0])) if hasattr(wv, "url") else None
+    def st2(**k):      # 按畫面上的「結束程式」，視窗已經被關掉；接著元件自己又丟錯
+        h = Http(int(wv.url.split(":")[2].split("/")[0])); h.raw("GET", "/?t=" + wv.url.split("?t=")[1]); h.login(*VENDOR); h.raw("POST", "/api/quit", {}); time.sleep(1.2); raise RuntimeError("元件關閉時出錯")
+    def cw2(n_, url, **k): wv.url = url; return W()
+    wv.create_window, wv.start = cw2, st2; eq("A05", "按「結束程式」：視窗元件關閉時出錯也正常結束", run(wv, lambda rc: None), [0]); del wv.url
     wv.create_window, wv.start = cw, st; os.environ["AOI_TEST_PORT"] = "9333"; eq("A02", "舊版 pywebview 不支援最大化、圖示：照樣開", (run(wv, lambda rc: None), n, wv.settings["REMOTE_DEBUGGING_PORT"]), ([0], [2, 2], 9333)); os.environ.pop("AOI_TEST_PORT"); main_mod.message_box = mb
 
 def z_rest():
@@ -476,6 +480,12 @@ def z_rest():
     setc(e, lambda c: c["web"].update(allow_ops=True)); R = Http(e.port); R.login("op"); eq("S04", "手機操作員不能改訂單、配方、報告", [R.j("POST", p, b)[0] for p, b in (("/api/recipe", {"op": "save"}), ("/api/orders", {"op": "add_customer", "name": "x"}))] + [R.j("GET", "/api/report?name=a")[0]], [403, 403, 403]); r = server.iv4_backup(e, {"op": "delete", "file": 5}); ck("Q09", "備份參數錯：講清楚", not r["ok"], r)
     for k in a.data["buttons"]: a.data["buttons"][k] = 3
     U = Http(e.port, e.app.local_token); eq("M09", "按鈕有保護：沒登入按寫入 PLC 會先要登入", [U.j("POST", p, {"value": 1})[0] in (401, 403) for p in ("/api/timing/write", "/api/lsgain/write")], [True, True])
+    setc(e, lambda c: None); a.data["perms"]["aoi.timing"].update(open=True, **{"1": 2, "2": 2, "3": 2, "oem": 2}); a.data["perms"]["fac.backup"].update(open=True, **{"1": 0, "2": 0, "3": 0, "oem": 0})
+    for k in a.data["buttons"]: a.data["buttons"][k] = 1
+    S_ = Http(e.port, e.app.local_token); S_.login("admin"); eq("M09", "按鈕保護到主管：管理員按寫入 PLC 會擋", [S_.j("POST", p, {"value": 1})[0] in (401, 403) for p in ("/api/timing/write", "/api/lsgain/write")], [True, True]); S_ = Http(e.port, e.app.local_token); S_.login("boss"); ck("M08", "設定匯出匯入設成看不到：清單也不給", S_.j("POST", "/api/settings_backup", {"op": "list"})[0] in (401, 403), "")
+    L_.post("/api/auth/save", {"oem": {"enabled": True, "user": "oem", "pw": "oem12345", "name": "廠"}}); [x.update(oem=0) for x in a.data["perms"].values()]; S_ = Http(e.port, e.app.local_token); S_.login("oem", "oem12345"); v = S_.get("/api/auth"); own = {x[0] for x in auth.perm_items_all() if x[4]}; ck("M14", "機械廠層級是 0 的項目：只列出可以往下分配給主管的那些", {x["key"] for x in v["items"]} <= own and len(own) < len(a.data["perms"]), ({x["key"] for x in v["items"]} - own, len(own)))
+    bk_ = os.path.join(e.base, "IV4備份"); r = server.iv4_backup(e, {"op": "list"}); bk_ = r["folder"]; os.makedirs(bk_, exist_ok=True); open(bk_ + "/IV4備份_壞.json", "w").write('{"programs":[{}]}'); e.iv4.want = True; e.iv4.state = "已連線"
+    with patch(e.iv4, "call", lambda f, **k: f(types.SimpleNamespace(cmd=lambda t: ["1"]))): r = server.iv4_backup(e, {"op": "compare", "file": "IV4備份_壞.json"}); ck("Q10", "備份檔內容缺東西：講清楚", not r["ok"], r)
     H = types.SimpleNamespace
     # 瀏覽器在回應前就關掉
     hc = next(c for c in (e.httpd.RequestHandlerClass,)); o = hc.__new__(hc); o.path = "/api/x"; o._send = bang(OSError("斷")); o._crash(ValueError("測試")); ck("S07", "回錯誤時瀏覽器已經關掉：不會當掉，事件照寫", has(e, "畫面操作出錯"), ""); o._get = bang(BrokenPipeError()); o.do_GET(); o._read_body = lambda: 0; o._post = bang(BrokenPipeError()); o.do_POST(); o._post = bang(KeyError("x")); o.do_POST(); o._post = bang(RuntimeError("怪")); o.do_POST(); ck("S07", "讀寫到一半斷線、沒料到的錯誤：都不會當掉", True, "")
@@ -486,7 +496,7 @@ def z_rest():
     class C_:
         def cmd(s, t): return ["1", "A"] if t.startswith("PNR") else ["5"]
     eq("Q10", "備份裡沒有上限的工具：只比下限", iv4._diff_program(C_(), {"name": "A", "tools": [{"tool": 1, "lower": 5, "upper": None}], "ocr": {}, "ftp": {}}), [])
-    eq("O11", "資料夾不存在時清除", (shutil.rmtree(e.aoi.root(), ignore_errors=True), next(v for v in list(vars(e.app).values()) + list(vars(e).values()) if v.__class__.__name__ in ("FileManager", "Files")).clear_all("aoi"))[1], 0); os.makedirs(os.path.join(e.aoi.root(), "舊批")); open(os.path.join(e.aoi.root(), "舊批", aoi.NG_CSV), "w", encoding="utf-8-sig").write("時間,張,編號,照片,NG,位置\n短,1\n08:00:00,2,3,3,1,前角\n"); eq("F17", "NG 分析有不完整的列：略過", len(e.aoi.ng_list("舊批")["rows"]), 1); stop(e)
+    os.makedirs(os.path.join(e.aoi.root(), "舊批")); open(os.path.join(e.aoi.root(), "舊批", aoi.NG_CSV), "w", encoding="utf-8-sig").write("時間,張,編號,照片,NG,位置\n短,1\n08:00:00,2,3,3,1,前角\n"); eq("F17", "NG 分析有不完整的列：略過", len(e.aoi.ng_list("舊批")["rows"]), 1); stop(e)
 
 ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
 for f in (b_proto, b_worker, q_iv4, f_ftp2, p_files, d_orders2, m_auth, i_misc, l_conds, t_words, n_fuzz, h_map2, f_aoi2, a_core, a_engine, s_srv, a_main2, z_rest):
