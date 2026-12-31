@@ -101,7 +101,6 @@ def _key_bit(p, k):
 class MachineAlarms:
     def __init__(self, get_cfg, base, event, get_ctx=None):
         self.get_cfg = get_cfg
-        self.base = base
         self.event = event
         self.get_ctx = get_ctx or (lambda: {})
         self.lock = threading.RLock()
