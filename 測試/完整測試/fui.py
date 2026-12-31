@@ -279,8 +279,26 @@ LOOK = r"""()=>{const out=[],vis=e=>{const r=e.getBoundingClientRect(),s=getComp
   const t=[...e.childNodes].filter(n=>n.nodeType==3&&n.textContent.trim()).map(n=>n.textContent.trim()).join('');
   if(t&&t!='-'&&!e.closest(':disabled')&&e.tagName!='OPTION'){const b=bg(e);if(b){const x=lum(num(getComputedStyle(e).color)),y=lum(b),k=(Math.max(x,y)+.05)/(Math.min(x,y)+.05);if(k<2.5)out.push('看不清楚 '+k.toFixed(1)+'：'+t.slice(0,14))}}
   if(e.matches('.scrollbox td[colspan]:first-child')){const q=document.createRange();q.selectNodeContents(e);const r=q.getBoundingClientRect(),z=e.closest('.scrollbox').getBoundingClientRect();if(r.left<z.left-1||r.right>z.right+1)out.push('說明被切：'+t.slice(0,14))}
+  if(e.tagName=='SELECT'&&e.selectedOptions[0]){const s=getComputedStyle(e),c=(window.__cv=window.__cv||document.createElement('canvas').getContext('2d'));c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;const w=c.measureText(e.selectedOptions[0].text).width,room=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)-16;if(w>room+2)out.push('選單放不下：'+e.id+' '+e.selectedOptions[0].text.slice(0,40)+' '+Math.round(w-room))}
   if(e.tagName=='INPUT'&&['text',''].includes(e.type)&&e.value&&e.scrollWidth>e.clientWidth+1)out.push('欄位放不下：'+e.value.slice(0,30))}
  return [...new Set(out)]}"""
+def look_all(u, name, sizes, skip=()):
+    """目前的資料下，每一頁都看：被切、看不清楚、放不下、要左右捲"""
+    for w, h in sizes:
+        u.p.set_viewport_size({"width": w, "height": h}); u.wait(300)
+        for tab in u.p.locator("#tabs a[data-tab]:visible").evaluate_all("e=>e.map(x=>x.dataset.tab)"):
+            u.go(tab)
+            for sub in u.p.locator("#sub-%s .pills a[data-sub]:visible" % tab).evaluate_all("e=>e.map(x=>x.dataset.sub)"):
+                u.click('#sub-%s .pills a[data-sub="%s"]' % (tab, sub), 900); r = [x for x in u.p.evaluate(CLIP) + u.p.evaluate(BOX) + u.p.evaluate(LOOK) if not x.startswith(skip or ("\0",))]; ck("T02", "%s %d×%d %s／%s：沒有字被切、看得清楚" % (name, w, h, tab, sub), not r, sorted(set(r))[:6], u.shot("資料_%s_%d_%s_%s" % (name, w, tab, sub)))
+    u.p.set_viewport_size({"width": 1366, "height": 768}); u.wait(300)
+def u_data1(u): look_all(u, "有生產資料", ((1280, 720), (1366, 768)))
+def u_long(u):
+    """名稱、備註填到上限的長度，異常內容和事件也很長"""
+    o = E.orders; old = o.current(); L40 = "很長的客戶名稱股份有限公司" * 3 + "甲"; c0 = json.loads(json.dumps(E.cfg.get("alarm", {}).get("list", [])))
+    r = o.quick(L40, "很長的廠名第二廠區" * 4, "V-2026-很長的版號-" * 3, "很長的備註，" * 16, 777); E.event("很長的事件內容，" * 25, "操作"); setc(E, lambda c: c["alarm"]["list"].append({"plc": "aoi", "key": "M451", "code": "E0451", "text": "很長的異常內容，" * 8, "action": "很長的處理方式，" * 8, "level": "停機", "reason": "其他"})); A.set("M", 451, 1); u.wait(1500)
+    ck("T02", "測試資料有放進去", o.current()["customer"] == L40, (r, o.current())); look_all(u, "名稱填到上限", ((1280, 720), (1366, 768)), ("欄位放不下", "選單放不下")); A.set("M", 451, 0); setc(E, lambda c: c["alarm"].update(list=c0))
+    cid = [c["id"] for c in o.snapshot()["customers"] if c["name"] == L40][0]; o.quick(old["customer"], old["factory"], old["version"]); o.delete_customer(cid); u.wait(1200)
+
 def u_pages(br, u):
     """每一頁：沒有字被切、沒有程式錯誤，兩種大小、單機和連線"""
     for mode in ("link", "solo"):
@@ -308,7 +326,7 @@ with sync_playwright() as pw:
     def S(f, *a): f2 = lambda: f(*a); f2.__name__ = f.__name__; n = len(flib.BAD); section(f2); (recover(U) if len(flib.BAD) > n and "例外" in flib.BAD[-1][1] and f not in (u_misc, u_remote) else None)
     ONLY = [x for x in os.environ.get("ONLY", "").split(",") if x]
     if ONLY: U.login(*VENDOR)
-    for f in (u_header, u_login, u_mon, u_shift, u_aoi, u_cam, u_order, u_fields, u_set, u_down, u_conn, u_data, u_setaoi, u_alarm, u_notify, u_perm, u_fac, u_files):
+    for f in (u_header, u_login, u_mon, u_shift, u_aoi, u_cam, u_order, u_data1, u_long, u_fields, u_set, u_down, u_conn, u_data, u_setaoi, u_alarm, u_notify, u_perm, u_fac, u_files):
         if not ONLY or f.__name__ in ONLY: S(f, U)
     if not ONLY or "u_pages" in ONLY: S(u_pages, br, U)
     if not ONLY or "u_remote" in ONLY: S(u_remote, br)
